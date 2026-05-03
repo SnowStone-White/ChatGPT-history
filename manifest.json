@@ -2,8 +2,8 @@
   "owner": "SnowStone-White",
   "repo": "ChatGPT-history",
   "branch": "main",
-  "generatedAt": "2026-04-17T02:58:51.999Z",
-  "latestCommit": "69ce8f3b058f5b63d2acc9683a8fc6a744bb7766",
+  "generatedAt": "2026-05-03T11:13:40.681Z",
+  "latestCommit": "2431215a80f96e03dcd05140702e80a002f0b067",
   "files": [
     {
       "path": ".github/workflows/update-manifest.yml",
@@ -62,6 +62,14 @@
       "sha": "f63a2d810d998fafa269d3ad5f8b5b78c965ef1f"
     },
     {
+      "path": "3.6∃U.md",
+      "name": "3.6∃U.md",
+      "size": 6212,
+      "type": "text",
+      "lastModified": "2026-05-03T19:13:22+08:00",
+      "sha": "2431215a80f96e03dcd05140702e80a002f0b067"
+    },
+    {
       "path": "限定模型检测学习 - 论文讲解 PPTL BMC (1).html",
       "name": "限定模型检测学习 - 论文讲解 PPTL BMC (1).html",
       "size": 1818177,
@@ -116,6 +124,14 @@
       "type": "other",
       "lastModified": "2026-03-24T19:16:59+08:00",
       "sha": "cb38f0eccf272d3ed83777a154606c4aa15448d3"
+    },
+    {
+      "path": "PT证明.md",
+      "name": "PT证明.md",
+      "size": 8385,
+      "type": "text",
+      "lastModified": "2026-05-03T19:13:22+08:00",
+      "sha": "2431215a80f96e03dcd05140702e80a002f0b067"
     },
     {
       "path": "tools/generate-manifest.mjs",
