@@ -268,6 +268,7 @@ async function loadFiles({ refresh = false } = {}) {
 
 function setDialogBusy(dialog, label, submit) {
   pendingDialogs.add(dialog);
+  dialog.setAttribute("aria-busy", "true");
   const controls = Array.from(dialog.querySelectorAll("button, input, textarea")).filter((control) => !control.disabled);
   const original = submit.querySelector("span").textContent;
   for (const control of controls) control.disabled = true;
@@ -275,6 +276,7 @@ function setDialogBusy(dialog, label, submit) {
   return () => {
     for (const control of controls) control.disabled = false;
     submit.querySelector("span").textContent = original;
+    dialog.removeAttribute("aria-busy");
     pendingDialogs.delete(dialog);
   };
 }
@@ -284,10 +286,12 @@ function closeDialog(dialog) {
 }
 
 async function finishMutation(dialog, message, commit, focusCategory) {
+  const previousCategory = state.activeCategory;
   dialog.close();
   notice(message, commit);
+  byId("notice").focus();
   await loadFiles({ refresh: true });
-  if (focusCategory) {
+  if (focusCategory && state.activeCategory === previousCategory) {
     state.activeCategory = focusCategory;
     renderFiles();
   }
