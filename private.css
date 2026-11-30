@@ -1,0 +1,39 @@
+.private-entry {
+  margin-top: 12px;
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-deep);
+  color: var(--muted);
+  font-size: 14px;
+}
+.private-entry small { font-size: 12px; }
+.private-entry a { color: var(--accent-text); font-weight: 700; }
+.private-page [hidden], .private-entry [hidden] { display: none !important; }
+.private-panel {
+  margin-bottom: 14px;
+  padding: clamp(16px, 4vw, 30px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.private-panel h1, .private-panel h2 { margin: 0 0 10px; }
+.private-panel p { color: var(--muted); }
+.private-panel form, .private-panel label { display: grid; gap: 8px; }
+.private-panel form { max-width: 360px; gap: 14px; }
+.private-panel label, .private-panel input { width: 100%; }
+.private-panel input {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: var(--text);
+  background: var(--surface-deep);
+  font: inherit;
+}
+.private-panel .site-button { justify-self: start; margin: 0; }
+.private-panel li { margin-block: 7px; }
+.private-panel li a { color: var(--accent-text); overflow-wrap: anywhere; }
+.private-panel li small { margin-inline-start: 10px; color: var(--muted); }
+.private-page .note-masthead > a { color: var(--accent-text); }

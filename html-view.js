@@ -5,6 +5,7 @@ const status = document.getElementById("htmlNoteStatus");
 const template = document.getElementById("htmlNoteFrame");
 const original = document.getElementById("htmlNoteOriginal");
 const sourceUrl = new URL(original.href);
+const sourceBase = new URL(original.dataset.sourceBase, location.href);
 const frame = template.content.firstElementChild.cloneNode();
 const themeMessage = "notebook-html-note-theme";
 const readingMessage = "notebook-html-note-reading";
@@ -15,9 +16,8 @@ let activeOutlineButton;
 let chapterRequest = 0;
 let outlineMathObserver;
 
-sourceUrl.search = location.search;
-sourceUrl.hash = location.hash;
-original.href = sourceUrl.href;
+sourceBase.search = location.search;
+sourceBase.hash = location.hash;
 initializeTheme();
 
 function escapeAttribute(value) {
@@ -280,7 +280,7 @@ function createThemedDocument(source, themeStyles) {
   const head = source.slice(0, 65536).match(/(<head\b[^>]*>)([\s\S]*?)(<\/head\s*>)/i);
   if (!head || /<base\b/i.test(head[2]) || !head[2].includes(".bubble-gpt")) return null;
 
-  const base = escapeAttribute(sourceUrl.href);
+  const base = escapeAttribute(sourceBase.href);
   const viewport = /<meta\b[^>]*\bname=["']?viewport\b/i.test(head[2])
     ? "" : '<meta name="viewport" content="width=device-width, initial-scale=1">';
   const currentTheme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
@@ -310,40 +310,42 @@ function syncTheme() {
 }
 
 async function showNote() {
+  let source;
   let themedPage;
-  if (surface.hasAttribute("data-chat-export") && !sourceUrl.hash) {
-    try {
-      const response = await fetch(sourceUrl);
+  try {
+    const response = await fetch(sourceUrl);
+    if (!response.ok) throw new Error();
+    source = await response.text();
+    if (surface.hasAttribute("data-chat-export") && !sourceBase.hash) {
       const stylesheet = document.querySelector("[data-html-note-styles]")?.sheet;
       const themeRules = Array.from(stylesheet?.cssRules ?? [], (rule) => rule.cssText).join("\n");
-      if (response.ok && themeRules) themedPage = createThemedDocument(await response.text(), themeRules);
-    } catch {
-      // The direct URL remains available if the enhanced reader cannot fetch the export.
+      if (themeRules) themedPage = createThemedDocument(source, themeRules);
     }
+  } catch {
+    status.textContent = "暂时无法加载 HTML 笔记，可下载原文件。";
+    return;
   }
 
   const enhanced = Boolean(themedPage);
-  let frameUrl;
+  const base = `<base href="${escapeAttribute(sourceBase.href)}">`;
+  const head = /<head\b[^>]*>/i;
+  const page = themedPage ?? (head.test(source) ? source.replace(head, (tag) => tag + base) : base + source);
+  const frameUrl = URL.createObjectURL(new Blob([page], { type: "text/html;charset=utf-8" }));
   if (enhanced) {
     frameNavigationEnabled = true;
     frame.allow = "clipboard-write *";
-    frameUrl = URL.createObjectURL(new Blob([themedPage], { type: "text/html;charset=utf-8" }));
-    frame.src = frameUrl;
-    window.addEventListener("pagehide", (event) => {
-      if (!event.persisted) URL.revokeObjectURL(frameUrl);
-    }, { once: true });
     document.addEventListener("notebook-theme-change", syncTheme);
-  } else {
-    frame.src = sourceUrl.href;
   }
+  window.addEventListener("pagehide", (event) => {
+    if (!event.persisted) URL.revokeObjectURL(frameUrl);
+  });
+  frame.src = frameUrl + (!enhanced ? sourceBase.hash : "");
 
   frame.addEventListener("load", () => {
     surface.dataset.ready = "";
     status.hidden = true;
-    if (enhanced) {
-      URL.revokeObjectURL(frameUrl);
-      syncTheme();
-    }
+    URL.revokeObjectURL(frameUrl);
+    if (enhanced) syncTheme();
   }, { once: true });
   surface.append(frame);
 }

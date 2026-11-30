@@ -4,11 +4,13 @@ import { build } from "esbuild";
 
 const outputDirectory = new URL("../.build/", import.meta.url);
 const outputFile = new URL("firebase-release.js", outputDirectory);
+const privateOutputFile = new URL("firebase-private.js", outputDirectory);
 await mkdir(outputDirectory, { recursive: true });
 
 const raw = process.env.FIREBASE_WEB_CONFIG?.trim();
 if (!raw) {
   await writeFile(outputFile, "export function subscribeToRelease() { return null; }\n");
+  await writeFile(privateOutputFile, "export const configured = false;\n");
 } else {
   const publicKeys = ["apiKey", "authDomain", "databaseURL", "projectId", "storageBucket", "messagingSenderId", "appId", "measurementId"];
   const input = JSON.parse(raw);
@@ -27,14 +29,14 @@ if (!raw) {
       || !/\.(?:firebaseio\.com|firebasedatabase\.app)$/.test(database.hostname)) {
     throw new Error("databaseURL must be the HTTPS URL of the Firebase Realtime Database.");
   }
-  await build({
-    entryPoints: [fileURLToPath(new URL("firebase-release.mjs", import.meta.url))],
-    outfile: fileURLToPath(outputFile),
+  await Promise.all([[outputFile, "firebase-release.mjs"], [privateOutputFile, "firebase-private.mjs"]].map(([output, entry]) => build({
+    entryPoints: [fileURLToPath(new URL(entry, import.meta.url))],
+    outfile: fileURLToPath(output),
     bundle: true,
     minify: true,
     platform: "browser",
     format: "esm",
     target: "es2022",
     define: { FIREBASE_WEB_CONFIG: JSON.stringify(config) }
-  });
+  })));
 }

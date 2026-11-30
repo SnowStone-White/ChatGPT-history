@@ -18,7 +18,7 @@ function isChatExport(originalHtml) {
       .every((selector) => head.includes(selector)));
 }
 
-export function renderHtmlNote({ sourcePath, viewPath, originalHtml }) {
+export function renderHtmlNote({ sourcePath, viewPath, originalHtml, downloadPath }) {
   const url = (target) => escapeHtml(relativeUrl(viewPath, target));
   const original = url(sourcePath);
   const title = escapeHtml(path.posix.basename(sourcePath, path.posix.extname(sourcePath)));
@@ -66,7 +66,7 @@ export function renderHtmlNote({ sourcePath, viewPath, originalHtml }) {
         <p class="html-note-kind">HTML 笔记</p>
         <h1 id="htmlNoteTitle" tabindex="-1">${title}</h1>
       </div>
-      <a class="html-note-original" id="htmlNoteOriginal" href="${original}" target="_blank" rel="noopener noreferrer">打开原页 <span aria-hidden="true">↗</span></a>
+      <a class="html-note-original" id="htmlNoteOriginal" href="${url(downloadPath)}" data-source-base="${original}" download="${escapeHtml(path.posix.basename(sourcePath))}">下载原始 HTML <span aria-hidden="true">↓</span></a>
     </div>
     <div class="html-note-layout">
       <details class="html-note-toc" id="readerContents" data-html-toc hidden>
@@ -80,7 +80,7 @@ export function renderHtmlNote({ sourcePath, viewPath, originalHtml }) {
       <template id="htmlNoteFrame">${iframe}></iframe></template>
       <noscript>
         <style>#htmlNoteStatus { display: none; }</style>
-        ${iframe} src="${original}"></iframe>
+        <p class="html-note-status">启用 JavaScript 可在站内阅读，或下载上方的原始 HTML。</p>
       </noscript>
       </div>
     </div>

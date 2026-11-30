@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN" class="note-reading-page" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebaseio.com wss://*.firebasedatabase.app; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <title>保密笔记 · 夜读笔记</title>
+  <link rel="stylesheet" href="./style.css?v=reading-polish">
+  <link rel="stylesheet" href="./effects.css?v=reading-polish">
+  <link rel="stylesheet" href="./assets/katex/katex.min.css">
+  <link rel="stylesheet" href="./article.css?v=chapter-history">
+  <link rel="stylesheet" href="./private.css?v=private-library">
+  <script type="module" src="./private.js?v=private-library"></script>
+  <script type="module" src="./effects.js?v=reading-polish"></script>
+</head>
+<body class="article-page private-page">
+  <div class="note-progress" data-reading-progress aria-hidden="true"></div>
+  <div class="chapter-fade" aria-hidden="true"></div>
+  <div class="chapter-landing" aria-hidden="true"></div>
+  <header class="site-header article-nav">
+    <a class="brand" href="./" aria-label="夜读笔记首页"><span class="brand-mark" aria-hidden="true">✦</span><span>夜读笔记</span></a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="./">首页</a>
+      <a href="./archive.html?dir=">档案</a>
+    </nav>
+    <div class="header-tools">
+      <label class="theme-control"><span aria-hidden="true">◐</span>
+        <select id="themeSelect" aria-label="外观">
+          <option value="auto">自动</option><option value="light">浅色</option><option value="dark" selected>深色</option>
+        </select>
+      </label>
+    </div>
+  </header>
+  <main class="site-main note-reader">
+    <section class="private-panel" id="privateAccess" aria-labelledby="privateTitle">
+      <h1 id="privateTitle">站主登录</h1>
+      <p id="privateStatus" role="status">正在检查登录状态…</p>
+      <noscript><p>启用 JavaScript 后可在此验证身份。</p></noscript>
+      <form id="privateLogin" hidden>
+        <label>邮箱 <input name="email" type="email" autocomplete="username" required></label>
+        <label>密码 <input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="site-button" type="submit">登录</button>
+      </form>
+      <button class="text-button" id="privateLogout" type="button" hidden>退出登录</button>
+    </section>
+    <section id="privateContent" aria-label="保密笔记" hidden></section>
+  </main>
+</body>
+</html>
