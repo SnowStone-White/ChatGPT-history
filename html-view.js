@@ -30,27 +30,48 @@ function installFrameNavigation(channel) {
   const send = (event, payload) => parent.postMessage({ type: channel, event, ...payload }, "*");
   send("outline", { labels: sections.map(({ label }) => label) });
   let scheduled = false;
+  let geometryDirty = true;
+  let distance = 0;
+  let lastPercent = -1;
+  let lastActive = -2;
   function schedule() {
     if (scheduled) return;
     scheduled = true;
     requestAnimationFrame(() => {
       scheduled = false;
-      const distance = document.documentElement.scrollHeight - innerHeight;
-      const progress = distance > 0 ? Math.min(1, Math.max(0, scrollY / distance)) : 0;
-      const line = progress >= .998 ? innerHeight : 120;
+      const top = scrollY;
+      if (geometryDirty) {
+        distance = document.documentElement.scrollHeight - innerHeight;
+        for (const section of sections) section.top = section.element.getBoundingClientRect().top + top;
+        geometryDirty = false;
+      }
+      const progress = distance > 0 ? Math.min(1, Math.max(0, top / distance)) : 0;
+      const percent = Math.round(progress * 100);
+      const line = top + (progress >= .998 ? innerHeight : 120);
       let left = 0;
       let right = sections.length;
       while (left < right) {
         const middle = Math.floor((left + right) / 2);
-        if (sections[middle].element.getBoundingClientRect().top <= line) left = middle + 1;
+        if (sections[middle].top <= line) left = middle + 1;
         else right = middle;
       }
-      send("progress", { progress, active: left - 1 });
+      if (percent !== lastPercent || left - 1 !== lastActive) {
+        lastPercent = percent;
+        lastActive = left - 1;
+        send("progress", { progress: percent / 100, active: lastActive });
+      }
     });
   }
+  function refreshGeometry() {
+    geometryDirty = true;
+    schedule();
+  }
   addEventListener("scroll", schedule, { passive: true });
-  addEventListener("resize", schedule);
-  if (typeof ResizeObserver === "function") new ResizeObserver(schedule).observe(document.body);
+  addEventListener("resize", refreshGeometry);
+  document.addEventListener("load", (event) => {
+    if (event.target instanceof HTMLImageElement) refreshGeometry();
+  }, true);
+  if (typeof ResizeObserver === "function") new ResizeObserver(refreshGeometry).observe(document.body);
   addEventListener("pointerdown", (event) => {
     if (event.button === 0 && event.pointerType === "mouse") send("click", { x: event.clientX, y: event.clientY });
   }, { passive: true });

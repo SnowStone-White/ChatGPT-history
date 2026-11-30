@@ -57,11 +57,21 @@ function textOf(node) {
   return (node.children || []).map(textOf).join("");
 }
 
+function titleKey(value) {
+  return value.trim().replace(/^ChatGPT\s*-\s*/i, "").replace(/[\s_]+/g, " ").toLowerCase();
+}
+
+const numberedSection = /^(?:[一二三四五六七八九十百零〇]+[、．.]|\d+[、．）]|\d+[.)](?:\s|$)|第\s*[\d一二三四五六七八九十百零〇]+\s*[章节部分篇])/u;
+
 function decorateNote({ sourcePath, viewPath, notePages, title }) {
   return (tree, file) => {
     const slugger = new GithubSlugger();
     const leading = tree.children.find(node => node.type === "element");
-    const headingTitle = leading?.tagName === "h1" ? textOf(leading).trim() : "";
+    const firstHeading = leading?.tagName === "h1" ? textOf(leading).trim() : "";
+    const topHeadings = tree.children.filter(node => node.tagName === "h1");
+    const headingTitle = firstHeading && !numberedSection.test(firstHeading)
+      && (topHeadings.length === 1 || titleKey(firstHeading) === titleKey(title)) ? firstHeading : "";
+    const hasChapterHeadings = topHeadings.length > (headingTitle ? 1 : 0);
     const headings = [];
     slugger.slug("footnote-label");
     slugger.slug("note-reader-body");
@@ -77,8 +87,10 @@ function decorateNote({ sourcePath, viewPath, notePages, title }) {
           const heading = textOf(node).trim();
           node.properties.id ||= slugger.slug(slug(heading) ? heading : "section");
           node.properties.tabIndex = -1;
-          if (inFlow && heading && (node !== leading || !headingTitle)) {
-            headings.push({ level: Number(node.tagName[1]), label: heading, id: node.properties.id });
+          if (node !== leading || !headingTitle) {
+            const level = Math.min(6, Number(node.tagName[1]) + Number(hasChapterHeadings));
+            node.tagName = `h${level}`;
+            if (inFlow && heading) headings.push({ level, label: heading, id: node.properties.id });
           }
         }
 
@@ -124,6 +136,43 @@ function extractTitleHeading() {
   return (tree, file) => {
     const headingIndex = tree.children.indexOf(file.data.titleHeading);
     if (headingIndex !== -1) tree.children.splice(headingIndex, 1);
+  };
+}
+
+function partitionLongNote() {
+  return (tree) => {
+    const blocks = tree.children.filter(node => node.type === "element");
+    if (blocks.length < 100) return;
+
+    const groups = [];
+    let children = [];
+    let lines = 0;
+    let count = 0;
+    function flush() {
+      if (!children.length) return;
+      groups.push({
+        type: "element", tagName: "div",
+        properties: {
+          dataNoteChunk: "",
+          style: `--note-chunk-estimate:${Math.max(8, Math.round(lines * 1.9))}em`,
+        },
+        children,
+      });
+      children = [];
+      lines = 0;
+      count = 0;
+    }
+    for (const block of tree.children) {
+      if (block.type === "element") {
+        if (count >= 20 || (count >= 7 && /^h[2-4]$/.test(block.tagName))) flush();
+        const sourceLines = block.position ? block.position.end.line - block.position.start.line + 1 : 1;
+        lines += Math.min(85, sourceLines) + 1;
+        count++;
+      }
+      children.push(block);
+    }
+    flush();
+    tree.children = groups;
   };
 }
 
@@ -173,6 +222,7 @@ export async function renderNote({ sourcePath, viewPath, markdown, notePages, la
       strict: (code) => code === "unicodeTextInMathMode" ? "ignore" : "warn"
     })
     .use(extractTitleHeading)
+    .use(partitionLongNote)
     .use(rehypeStringify);
   const file = await processor.process({ value: markdown, path: sourcePath });
   const heading = processor.stringify({ type: "root", children: [file.data.titleHeading] });
@@ -193,10 +243,10 @@ export async function renderNote({ sourcePath, viewPath, markdown, notePages, la
   <title>${escapeHtml(file.data.title)} · 夜读笔记</title>
   <link rel="stylesheet" href="${relativeUrl(viewPath, "style.css")}">
   <link rel="stylesheet" href="${relativeUrl(viewPath, "assets/katex/katex.min.css")}">
-  <link rel="stylesheet" href="${relativeUrl(viewPath, "article.css")}">
-  <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}?v=night-outline">
-  <script type="module" src="${relativeUrl(viewPath, "reader.js")}"></script>
-  <script type="module" src="${relativeUrl(viewPath, "effects.js")}?v=night-outline"></script>
+  <link rel="stylesheet" href="${relativeUrl(viewPath, "article.css")}?v=note-performance">
+  <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}?v=note-performance">
+  <script type="module" src="${relativeUrl(viewPath, "reader.js")}?v=note-performance"></script>
+  <script type="module" src="${relativeUrl(viewPath, "effects.js")}?v=note-performance"></script>
 </head>
 <body class="article-page">
   <a class="skip-link" href="#note-reader-body">跳到正文</a>

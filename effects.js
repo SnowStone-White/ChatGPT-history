@@ -142,17 +142,22 @@ export function installNotebookEffects() {
 
   let embeddedProgress = 0;
   let scrollFrame = 0;
+  let lastPercentage = -1;
 
   function updateNavigation() {
     scrollFrame = 0;
     const maxScroll = root.scrollHeight - innerHeight;
     const pageProgress = maxScroll > 0 ? scrollY / maxScroll : 0;
     const percent = Math.round(100 * Math.min(1, Math.max(pageProgress, embeddedProgress)));
-    const outline = document.querySelector("[data-reader-toc], [data-html-toc]:not([hidden])");
-    directoryButton.hidden = !outline;
-    topButton.hidden = scrollY < 280 && embeddedProgress === 0;
-    topButton.lastElementChild.textContent = `${percent}%`;
-    topButton.style.setProperty("--scroll-progress", `${percent}%`);
+    const hideDirectory = !resizableOutline || resizableOutline.hidden;
+    const hideTop = scrollY < 280 && embeddedProgress === 0;
+    if (directoryButton.hidden !== hideDirectory) directoryButton.hidden = hideDirectory;
+    if (topButton.hidden !== hideTop) topButton.hidden = hideTop;
+    if (lastPercentage !== percent) {
+      lastPercentage = percent;
+      topButton.lastElementChild.textContent = `${percent}%`;
+      topButton.style.setProperty("--scroll-progress", `${percent}%`);
+    }
   }
 
   function scheduleNavigation() {
