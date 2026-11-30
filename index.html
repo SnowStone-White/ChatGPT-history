@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="./style.css?v=reading-polish">
   <link rel="stylesheet" href="./home.css?v=guide-notes">
   <link rel="stylesheet" href="./effects.css?v=reading-polish">
-  <link rel="stylesheet" href="./private.css?v=owner-access">
+  <link rel="stylesheet" href="./private.css?v=owner-status">
 </head>
 <body class="home-page">
   <a class="skip-link" href="#homeMain">跳到主页内容</a>
@@ -32,7 +32,11 @@
           <option value="dark">深色</option>
         </select>
       </label>
-      <a class="owner-button" href="./private.html" data-owner-button>站主登录</a>
+      <div class="owner-tools">
+        <span class="owner-status" data-owner-status="signed-out" role="status">未登录</span>
+        <a class="owner-button" href="./private.html" data-owner-button>站主登录</a>
+        <button class="owner-button owner-button--exit" type="button" data-owner-logout hidden>退出登录</button>
+      </div>
     </div>
   </header>
 
@@ -138,7 +142,7 @@
   </aside>
 
   <script type="module" src="./home.js?v=site-performance"></script>
-  <script type="module" src="./private-entry.js?v=owner-access"></script>
+  <script type="module" src="./private-entry.js?v=owner-status"></script>
   <script type="module" src="./effects.js?v=reading-polish"></script>
 </body>
 </html>

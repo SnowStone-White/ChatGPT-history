@@ -1,5 +1,5 @@
 import { initializeTheme } from "./theme.js";
-import { privateSessionKey } from "./private-entry.js?v=owner-access";
+import { rememberSession, showOwnerStatus } from "./private-entry.js?v=owner-status";
 
 initializeTheme();
 
@@ -7,6 +7,7 @@ const title = document.getElementById("privateTitle");
 const status = document.getElementById("privateStatus");
 const form = document.getElementById("privateLogin");
 const logout = document.getElementById("privateLogout");
+const header = document.querySelector(".private-header");
 const content = document.getElementById("privateContent");
 const params = new URLSearchParams(location.search);
 const format = { markdown: "Markdown", html: "HTML", attachment: "附件" };
@@ -14,11 +15,10 @@ const imageMime = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif
 const assetUrls = new Set();
 let generation = 0;
 
-function setSession(allowed) {
-  try {
-    if (allowed) sessionStorage.setItem(privateSessionKey, "1");
-    else sessionStorage.removeItem(privateSessionKey);
-  } catch {}
+if (header && typeof ResizeObserver === "function") {
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty("--private-header-height", `${header.offsetHeight}px`);
+  }).observe(header);
 }
 
 function clearContent() {
@@ -85,18 +85,29 @@ async function showNote(markup, loadItem, request) {
 }
 
 async function start() {
-  const db = await import("./firebase-private.js?v=owner-access");
+  const db = await import("./firebase-private.js?v=owner-status");
   if (!db.configured) {
+    showOwnerStatus("unavailable");
     status.textContent = "站主登录尚未配置。";
     return;
   }
 
+  let canRecheck = false;
+  function showAccessError(error) {
+    const denied = error instanceof db.PrivateAccessDenied;
+    showOwnerStatus(denied ? "denied" : "unavailable", true);
+    status.textContent = denied
+      ? "此账号没有保密笔记的访问权限。"
+      : "暂时无法验证访问权限，请检查网络后刷新。";
+  }
+
   db.observeSignIn(async user => {
     clearContent();
-    setSession(false);
+    canRecheck = false;
+    rememberSession(Boolean(user));
     const request = generation;
     form.hidden = Boolean(user);
-    logout.hidden = !user;
+    showOwnerStatus(user ? "checking" : "signed-out", Boolean(user));
     title.textContent = "站主登录";
     status.textContent = user ? "正在检查访问权限…" : "私人归档，仅供站主本人查阅。";
     if (!user) return;
@@ -106,16 +117,13 @@ async function start() {
       if (generation !== request) return;
       current = await db.readCurrent();
     } catch (error) {
-      if (generation === request) {
-        status.textContent = error instanceof db.PrivateAccessDenied
-          ? "此账号没有保密笔记的访问权限。"
-          : "暂时无法验证访问权限，请检查网络后刷新。";
-      }
+      if (generation === request) showAccessError(error);
       return;
     }
     if (generation !== request) return;
     title.textContent = "保密笔记";
-    setSession(true);
+    canRecheck = true;
+    showOwnerStatus("signed-in", true);
     if (!current?.id) {
       status.textContent = "已验证身份。保密档案暂时为空。";
       return;
@@ -132,7 +140,7 @@ async function start() {
         status.textContent = "未找到这份保密笔记。";
         return;
       }
-      status.textContent = "已验证站主身份。";
+      status.textContent = "";
       if (noteId && typeof value === "string") {
         await showNote(value, loadItem, request);
       } else if (fileId && value.bytes) {
@@ -151,15 +159,34 @@ async function start() {
     }
   });
 
+  document.addEventListener("visibilitychange", async () => {
+    if (document.hidden || !canRecheck || logout.disabled) return;
+    canRecheck = false;
+    const request = generation;
+    showOwnerStatus("checking", true);
+    try {
+      await db.verifyOwnerAccess();
+      if (generation !== request) return;
+      canRecheck = true;
+      showOwnerStatus("signed-in", true);
+    } catch (error) {
+      if (generation !== request) return;
+      clearContent();
+      showAccessError(error);
+    }
+  });
+
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const button = form.querySelector("button");
     button.disabled = true;
+    showOwnerStatus("checking");
     status.textContent = "正在验证身份…";
     try {
       await db.signIn(form.elements.email.value.trim(), form.elements.password.value);
       form.reset();
     } catch {
+      showOwnerStatus("signed-out");
       status.textContent = "登录失败，请核对邮箱和密码。";
     } finally {
       button.disabled = false;
@@ -167,16 +194,25 @@ async function start() {
   });
   logout.addEventListener("click", async () => {
     clearContent();
-    setSession(false);
+    canRecheck = false;
+    rememberSession(false);
+    logout.disabled = true;
+    showOwnerStatus("signing-out", true);
     try {
       await db.signOutOwner();
       location.replace("./private.html");
     } catch {
+      rememberSession(true);
+      showOwnerStatus("signout-failed", true);
       status.textContent = "退出未完成，请重试。";
+      logout.disabled = false;
     }
   });
 }
 
 window.addEventListener("pagehide", clearContent);
 window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
-start().catch(() => { status.textContent = "登录服务暂时无法加载。"; });
+start().catch(() => {
+  showOwnerStatus("unavailable");
+  status.textContent = "登录服务暂时无法加载。";
+});
