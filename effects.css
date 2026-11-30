@@ -4,6 +4,7 @@
   --effect-text: #e9e3fc;
   --effect-muted: #a5a2ba;
   --effect-accent: #c7afff;
+  --mascot-width: clamp(122px, 12.8vw, 190px);
 }
 
 :root[data-theme="light"] {
@@ -28,7 +29,7 @@
 .mascot-dock[hidden] { display: none; }
 .mascot-dock {
   position: relative;
-  width: clamp(122px, 12.8vw, 190px);
+  width: var(--mascot-width);
   user-select: none;
   margin-inline-end: 3px;
 }
@@ -48,33 +49,41 @@
 }
 .mascot-eye {
   position: absolute;
-  top: 40.28%;
+  top: 38.55%;
   width: 9.83%;
-  height: 6.09%;
+  height: 9.42%;
 }
 /* The masks follow the painted eyelids so the iris can sit behind them. */
 .mascot-eye-left {
-  left: 35.52%;
-  clip-path: polygon(0 38%, 9% 14%, 24% 4%, 42% 0, 65% 4%, 85% 20%, 94% 35%, 99% 62%, 96% 81%, 80% 96%, 57% 100%, 35% 97%, 21% 87%, 9% 70%);
+  left: 35.40%;
+  clip-path: polygon(
+    34% 2%, 52% 0, 67% 5%, 80% 14%, 91% 24%, 97% 38%, 100% 51%,
+    98% 65%, 94% 78%, 87% 89%, 75% 97%, 60% 100%, 44% 99%, 30% 95%,
+    17% 86%, 9% 75%, 3% 63%, 0 46%, 4% 29%, 12% 16%, 22% 8%
+  );
 }
 .mascot-eye-right {
-  left: 54.50%;
-  width: 9.60%;
-  clip-path: polygon(1% 55%, 8% 30%, 20% 14%, 38% 3%, 61% 0, 79% 6%, 96% 23%, 99% 38%, 93% 63%, 80% 84%, 62% 96%, 45% 100%, 19% 96%, 6% 83%);
+  left: 54.72%;
+  clip-path: polygon(
+    34% 3%, 49% 0, 66% 1%, 80% 9%, 89% 17%, 96% 30%, 100% 44%,
+    97% 58%, 92% 72%, 84% 85%, 72% 94%, 56% 100%, 39% 99%, 23% 94%,
+    12% 84%, 5% 72%, 0 56%, 1% 42%, 5% 29%, 12% 18%, 22% 9%
+  );
 }
 .mascot-pupil {
   position: absolute;
-  inset: 46% auto auto 50%;
-  width: 68%;
-  height: 106%;
-  border-radius: 49%;
+  inset: 48% auto auto 50%;
+  width: 74%;
+  height: 94%;
+  border-radius: 50%;
   background:
-    radial-gradient(circle at 64% 29%, #fffafd 0 11%, transparent 15%),
-    radial-gradient(circle at 27% 66%, #ffe5fa 0 6%, transparent 10%),
-    radial-gradient(ellipse at 51% 43%, #321e4a 0 27%, transparent 31%),
-    radial-gradient(ellipse at 54% 92%, #f2b8f2 0, transparent 48%),
-    linear-gradient(180deg, #45275f 17%, #7d50a5 52%, #c887d6 93%);
-  box-shadow: inset 0 0 0 .5px #482e5d;
+    radial-gradient(circle at 32% 23%, #fffaff 0 12%, #edfaff 13%, transparent 17%),
+    radial-gradient(circle at 69% 41%, #f8f4ff 0 5%, transparent 9%),
+    radial-gradient(circle at 64% 73%, #f0e5ff 0 4%, transparent 8%),
+    radial-gradient(ellipse at 50% 42%, #191739 0 29%, #27224d 30%, transparent 35%),
+    radial-gradient(ellipse at 53% 89%, #b8f5ff 0 17%, #7fa8ff 37%, transparent 66%),
+    linear-gradient(180deg, #272047 7%, #4f52a1 49%, #8372d5 81%, #a8c3ff 98%);
+  box-shadow: inset 0 0 0 .65px #30264f;
   transform: translate(-50%, -50%) translate(var(--pupil-x, 0px), var(--pupil-y, 0px));
 }
 
@@ -149,10 +158,10 @@
 
 @media (any-hover: hover) and (any-pointer: fine) {
   :root[data-effects="on"], :root[data-effects="on"] body {
-    cursor: url("./assets/cursor-night.png") 4 3, auto;
+    cursor: url("./assets/cursor-night-refined.png") 4 3, auto;
   }
   :root[data-effects="on"] :is(a, button:not(:disabled), select:not(:disabled), label[for], [role="button"]) {
-    cursor: url("./assets/cursor-night-action.png") 12 12, pointer;
+    cursor: url("./assets/cursor-night-refined-action.png") 9 3, pointer;
   }
   :root[data-effects="on"] :is(input:not([type]), input[type="text"], input[type="search"], textarea, [contenteditable="true"], pre, code) {
     cursor: text;
@@ -206,6 +215,15 @@
   to {
     opacity: 0;
     transform: translate(calc(-50% + var(--spark-x)), calc(-50% + var(--spark-y))) rotate(var(--spark-rotation)) scale(.2);
+  }
+}
+
+@media (min-width: 55rem) {
+  :is(.home-page, .archive-page) :is(.site-header, .site-main, .site-footer) {
+    --mascot-gutter: calc(var(--mascot-width) + 8px);
+    width: min(1160px, calc(100% - 32px - var(--mascot-gutter)));
+    margin-inline-start: max(32px, min(calc((100% - 1160px) / 2), calc(100% - 1160px - var(--mascot-gutter))));
+    margin-inline-end: auto;
   }
 }
 

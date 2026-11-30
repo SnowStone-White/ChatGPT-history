@@ -3,24 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="SnowStone 的学习笔记、研究随想与公开对话存档">
+  <meta name="description" content="一间整理论文摘记、公式推导与公开技术对话的个人笔记室">
   <meta name="theme-color" content="#0d1020">
-  <title>夜读笔记 · SnowStone</title>
-  <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./home.css">
-  <link rel="stylesheet" href="./effects.css?v=mascot-3">
+  <title>夜读笔记 · 个人笔记室</title>
+  <link rel="stylesheet" href="./style.css?v=guide-1">
+  <link rel="stylesheet" href="./home.css?v=guide-1">
+  <link rel="stylesheet" href="./effects.css?v=mascot-4">
 </head>
 <body class="home-page">
   <a class="skip-link" href="#homeMain">跳到主页内容</a>
-  <header class="site-header">
+  <header class="site-header" id="top">
     <a class="brand" href="./" aria-label="夜读笔记首页">
       <span class="brand-mark" aria-hidden="true">✦</span>
-      <span>SnowStone<span class="brand-caption">夜读笔记</span></span>
+      <span>夜读笔记</span>
     </a>
     <nav class="site-nav" aria-label="主导航">
       <a href="./" aria-current="page">首页</a>
       <a href="./archive.html?dir=">档案</a>
-      <a class="nav-github" href="https://github.com/SnowStone-White/ChatGPT-history" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+      <a href="#about">关于本站</a>
     </nav>
     <div class="header-tools">
       <label class="theme-control">
@@ -31,7 +31,6 @@
           <option value="dark">深色</option>
         </select>
       </label>
-      <a class="manage-link" id="manageLink" href="https://github.com/SnowStone-White/ChatGPT-history/tree/main" target="_blank" rel="noopener noreferrer"><span id="manageLabel">GitHub 编辑</span> <span aria-hidden="true">↗</span></a>
     </div>
   </header>
 
@@ -40,27 +39,62 @@
       <img class="hero-image" src="./assets/night-archive.webp" width="2172" height="724" fetchpriority="high" alt="">
       <div class="hero-starlight" aria-hidden="true"><span></span><span></span><span></span></div>
       <div class="hero-content">
-        <p class="hero-author"><span aria-hidden="true"></span>SNOWSTONE’S NOTEBOOK</p>
+        <p class="hero-eyebrow"><span aria-hidden="true"></span>个人笔记室</p>
         <h1 id="hero-title">夜读笔记<span>。</span></h1>
-        <p class="hero-description">学习笔记、研究随想与公开对话存档。</p>
+        <p class="hero-description">把读过的论文、一步步算过的推导，留成可以回头翻看的笔记。</p>
         <div class="home-actions">
-          <a class="hero-button" href="./archive.html?dir=">浏览笔记档案 <span aria-hidden="true">→</span></a>
-          <a class="home-secondary" href="#latest">最近更新 <span aria-hidden="true">↓</span></a>
+          <a class="hero-button" href="./archive.html?dir=">浏览档案 <span aria-hidden="true">→</span></a>
+          <a class="home-secondary" href="#latest">最近整理 <span aria-hidden="true">↓</span></a>
         </div>
       </div>
     </section>
+
+    <div class="home-guide">
+      <section class="home-intro" id="about" aria-labelledby="about-title">
+        <h2 id="about-title">关于这间笔记室</h2>
+        <p>写笔记是我把问题想清楚的方式。这里收录读论文时的疑问、推导里容易跳过的步骤，以及整理后适合公开的技术对话。</p>
+        <a class="home-section-link" href="#collections">按分类浏览 <span aria-hidden="true">↘</span></a>
+      </section>
+
+      <nav class="home-reading" aria-labelledby="reading-title">
+        <h2 id="reading-title">从这里开始</h2>
+        <ul class="home-reading-list">
+          <li>
+            <a href="./archive.html?dir=&amp;q=%E8%AE%BA%E6%96%87">
+              <span class="home-reading-icon" aria-hidden="true">▤</span>
+              <span><strong>论文笔记</strong><small>阅读摘记与理解过程</small></span>
+              <span class="home-reading-arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li>
+            <a href="./archive.html?dir=&amp;type=markdown">
+              <span class="home-reading-icon" aria-hidden="true">∑</span>
+              <span><strong>Markdown 笔记</strong><small>公式推导与学习记录</small></span>
+              <span class="home-reading-arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
+          <li>
+            <a href="./archive.html?dir=&amp;type=html">
+              <span class="home-reading-icon" aria-hidden="true">◌</span>
+              <span><strong>公开对话</strong><small>技术提问和讨论存档</small></span>
+              <span class="home-reading-arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
 
     <p class="home-status" id="homeStatus" role="status">正在读取笔记目录…</p>
     <div class="home-shelves">
       <section class="home-latest" id="latest" aria-labelledby="latest-title">
         <div class="home-section-heading">
-          <h2 id="latest-title"><span aria-hidden="true">✦</span> 最近更新</h2>
+          <h2 id="latest-title"><span aria-hidden="true">✦</span> 最近整理</h2>
           <a class="home-section-link" href="./archive.html?dir=">查看全部 <span aria-hidden="true">→</span></a>
         </div>
         <ol class="home-notes" id="recentNotes"></ol>
       </section>
 
-      <section class="home-collections" aria-labelledby="collections-title">
+      <section class="home-collections" id="collections" aria-labelledby="collections-title">
         <div class="home-section-heading">
           <h2 id="collections-title">按分类浏览</h2>
           <p id="collectionSummary" hidden></p>
@@ -71,14 +105,14 @@
   </main>
 
   <footer class="site-footer">
-    <span>✦ <span>SnowStone · 夜读笔记</span></span>
-    <a href="https://github.com/SnowStone-White/ChatGPT-history" target="_blank" rel="noopener noreferrer"><span id="versionInfo">源代码</span> ↗</a>
+    <span>✦ <span>夜读笔记</span></span>
+    <a href="#top">回到顶部 <span aria-hidden="true">↑</span></a>
   </footer>
 
   <aside class="corner-tools" aria-label="页面装饰设置">
     <div class="mascot-dock" id="mascotDock" aria-hidden="true" hidden>
       <div class="mascot-frame">
-        <img src="./assets/night-mascot.webp?v=2" width="560" height="512" alt="" decoding="async">
+        <img src="./assets/night-mascot-rounded.webp" width="656" height="600" alt="" decoding="async">
         <span class="mascot-eye mascot-eye-left" data-mascot-eye><span class="mascot-pupil" data-mascot-pupil></span></span>
         <span class="mascot-eye mascot-eye-right" data-mascot-eye><span class="mascot-pupil" data-mascot-pupil></span></span>
       </div>
@@ -89,7 +123,7 @@
     </div>
   </aside>
 
-  <script type="module" src="./home.js"></script>
-  <script type="module" src="./effects.js?v=mascot-2"></script>
+  <script type="module" src="./home.js?v=guide-1"></script>
+  <script type="module" src="./effects.js?v=mascot-4"></script>
 </body>
 </html>

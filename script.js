@@ -15,6 +15,11 @@ const directoryView = byId("directoryView");
 const typeView = byId("typeView");
 const viewButtons = document.querySelectorAll("[data-view]");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const archiveParams = new URLSearchParams(location.search);
+
+searchInput.value = archiveParams.get("q") ?? "";
+const requestedType = archiveParams.get("type");
+if ([...typeFilter.options].some((option) => option.value === requestedType)) typeFilter.value = requestedType;
 
 const types = {
   html: ["HTML", "<>"],
@@ -27,7 +32,7 @@ const types = {
 };
 
 let allFiles = [];
-let currentDirectory = new URL(location.href).searchParams.get("dir") ?? readSetting(directoryKey) ?? "";
+let currentDirectory = archiveParams.get("dir") ?? readSetting(directoryKey) ?? "";
 let activeView = "directory";
 let hasManifest = false;
 let panelAnimation;
@@ -38,8 +43,17 @@ function readSetting(key) {
 
 function rememberDirectory() {
   try { localStorage.setItem(directoryKey, currentDirectory); } catch {}
+  updateArchiveUrl({ includeDirectory: true });
+}
+
+function updateArchiveUrl({ includeDirectory = false } = {}) {
   const url = new URL(location.href);
-  url.searchParams.set("dir", currentDirectory);
+  if (includeDirectory) url.searchParams.set("dir", currentDirectory);
+  const query = searchInput.value.trim();
+  if (query) url.searchParams.set("q", query);
+  else url.searchParams.delete("q");
+  if (typeFilter.value === "all") url.searchParams.delete("type");
+  else url.searchParams.set("type", typeFilter.value);
   if (url.href !== location.href) history.replaceState(history.state, "", url);
 }
 
@@ -65,8 +79,12 @@ function extension(path) {
   return path.match(/\.([^./]+)$/)?.[1].toLowerCase() || "";
 }
 
+function isMarkdown(file) {
+  return ["md", "markdown"].includes(extension(file.path));
+}
+
 function noteKind(file) {
-  if (["md", "markdown"].includes(extension(file.path))) return ["Markdown", "MD"];
+  if (isMarkdown(file)) return ["Markdown", "MD"];
   return types[file.type] || types.other;
 }
 
@@ -76,7 +94,7 @@ function filesInView() {
   const prefix = currentDirectory ? `${currentDirectory}/` : "";
   const files = allFiles.filter((file) =>
     file.browsePath.startsWith(prefix)
-    && (filter === "all" || filter === file.type)
+    && (filter === "all" || (filter === "markdown" ? isMarkdown(file) : filter === file.type))
     && (!query || [file.name, file.path, file.browsePath, extension(file.path), noteKind(file)[0]]
       .some((text) => text.toLocaleLowerCase("zh-CN").includes(query)))
   );
@@ -242,7 +260,6 @@ function renderManifest(manifest, release, cacheLabel) {
   byId("syncStatus").textContent = cacheLabel;
   byId("updateInfo").textContent = formatDate(release.generatedAt, true) || "—";
   byId("updateInfo").dateTime = release.generatedAt;
-  byId("versionInfo").textContent = `GitHub · ${release.sourceCommit.slice(0, 7)}`;
   renderCollections();
   renderLibrary();
 }
@@ -279,8 +296,9 @@ function checkWhileVisible() {
 initializeTheme();
 
 if (adminUrl) {
-  byId("manageLink").href = adminUrl;
-  byId("manageLabel").textContent = "管理笔记";
+  const manageLink = byId("manageLink");
+  manageLink.href = adminUrl;
+  manageLink.hidden = false;
 }
 [collectionLinks, breadcrumbBar, directoryArea].forEach((element) => element.addEventListener("click", directoryClicked));
 viewButtons.forEach((button) => button.addEventListener("click", () => {
@@ -288,8 +306,14 @@ viewButtons.forEach((button) => button.addEventListener("click", () => {
   activeView = button.dataset.view;
   switchLibrary();
 }));
-searchInput.addEventListener("input", renderLibrary);
-typeFilter.addEventListener("change", switchLibrary);
+searchInput.addEventListener("input", () => {
+  updateArchiveUrl();
+  renderLibrary();
+});
+typeFilter.addEventListener("change", () => {
+  updateArchiveUrl();
+  switchLibrary();
+});
 sortSelect.addEventListener("change", switchLibrary);
 reducedMotion.addEventListener("change", () => panelAnimation?.cancel());
 byId("refreshBtn").addEventListener("click", () => releases.check({ force: true }));

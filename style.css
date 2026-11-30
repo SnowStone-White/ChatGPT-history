@@ -95,14 +95,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   background: var(--accent-wash);
   font-size: 22px;
 }
-.brand-caption {
-  display: block;
-  margin-top: 5px;
-  color: var(--fine);
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: .18em;
-}
 .site-nav, .header-tools { display: flex; align-items: center; gap: 7px; }
 .site-nav a {
   padding: 5px 15px;
@@ -113,7 +105,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   white-space: nowrap;
 }
 .site-nav a:hover, .site-nav [aria-current] { background: var(--surface-hover); color: var(--text); }
-.nav-github span { color: var(--fine); font-size: 11px; }
 .header-tools { justify-self: end; gap: 11px; }
 .theme-control, .manage-link {
   display: flex;
@@ -160,7 +151,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   pointer-events: none;
 }
 .hero-content { position: relative; padding: 44px clamp(30px, 5.2vw, 66px); }
-.hero-author {
+.hero-eyebrow {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -169,7 +160,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   font: 650 11px/1.4 var(--mono);
   letter-spacing: .13em;
 }
-.hero-author span {
+.hero-eyebrow span {
   width: 16px;
   height: 1px;
   background: #a99bea;
@@ -424,7 +415,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .site-header, .site-main, .site-footer { width: calc(100% - 38px); }
   .site-header { min-height: 66px; gap: 10px; }
   .site-nav a { padding-inline: 9px; }
-  .nav-github { display: none; }
   .archive-layout { grid-template-columns: minmax(142px, 178px) minmax(0, 1fr); gap: 11px; }
   .hero { min-height: 310px; }
   .hero::after { background: linear-gradient(90deg, rgb(14 14 34 / 63%), rgb(14 14 34 / 10%) 72%); }
@@ -445,7 +435,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
       linear-gradient(90deg, rgb(14 14 34 / 44%), transparent 70%);
   }
   .hero-content { padding: 22px 20px; }
-  .hero-author { margin-bottom: 8px; font-size: 9px; }
+  .hero-eyebrow { margin-bottom: 8px; font-size: 11px; }
   .hero h1 { font-size: clamp(40px, 10vw, 58px); }
   .hero-description { margin: 7px 0 13px; }
   .hero-button { padding: 5px 10px; }
@@ -472,7 +462,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .site-header { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
   .brand { gap: 6px; font-size: 13px; }
   .brand-mark { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 9px; font-size: 17px; }
-  .brand-caption { font-size: 9px; letter-spacing: .12em; }
   .header-tools { gap: 4px; }
   .theme-control { padding-inline: 5px; }
   .theme-control > span { display: none; }
