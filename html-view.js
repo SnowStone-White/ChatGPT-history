@@ -12,6 +12,7 @@ const outline = document.querySelector("[data-html-toc]");
 const outlineList = outline.querySelector("ol");
 let frameNavigationEnabled = false;
 let activeOutlineButton;
+let chapterRequest = 0;
 
 sourceUrl.search = location.search;
 sourceUrl.hash = location.hash;
@@ -72,6 +73,8 @@ function installFrameNavigation(channel) {
   let distance = 0;
   let lastPercent = -1;
   let lastActive = -2;
+  let pendingChapter;
+  let landedChapter;
   function schedule() {
     if (scheduled) return;
     scheduled = true;
@@ -85,6 +88,19 @@ function installFrameNavigation(channel) {
       }
       const progress = distance > 0 ? Math.min(1, Math.max(0, top / distance)) : 0;
       const percent = Math.round(progress * 100);
+      if (pendingChapter) {
+        const { index, request } = pendingChapter;
+        const { left, top: headingTop, bottom, height } = sections[index].element.getBoundingClientRect();
+        pendingChapter = undefined;
+        if (height > 0 && bottom > 0 && headingTop < innerHeight) {
+          landedChapter = { index, request, top };
+          send("chapter-landed", { request, left, top: headingTop, height });
+        }
+      }
+      if (landedChapter && Math.abs(top - landedChapter.top) > 2) {
+        send("chapter-clear", { request: landedChapter.request });
+        landedChapter = undefined;
+      }
       const line = top + (progress >= .998 ? innerHeight : 120);
       let left = 0;
       let right = sections.length;
@@ -93,9 +109,10 @@ function installFrameNavigation(channel) {
         if (sections[middle].top <= line) left = middle + 1;
         else right = middle;
       }
-      if (percent !== lastPercent || left - 1 !== lastActive) {
+      const active = landedChapter?.index ?? (left - 1);
+      if (percent !== lastPercent || active !== lastActive) {
         lastPercent = percent;
-        lastActive = left - 1;
+        lastActive = active;
         send("progress", { progress: percent / 100, active: lastActive });
       }
     });
@@ -115,12 +132,21 @@ function installFrameNavigation(channel) {
   }, { passive: true });
   addEventListener("message", (event) => {
     if (event.source !== parent || event.data?.type !== channel) return;
-    if (event.data.event === "top") scrollTo({ top: 0, behavior: "instant" });
-    if (event.data.event === "chapter" && Number.isInteger(event.data.index)) {
-      const section = sections[event.data.index];
+    const { event: action, index, request } = event.data;
+    if (action === "top") {
+      pendingChapter = undefined;
+      landedChapter = undefined;
+      scrollTo({ top: 0, behavior: "instant" });
+      schedule();
+    }
+    if (action === "chapter" && Number.isInteger(index) && Number.isInteger(request)) {
+      const section = sections[index];
       if (!section) return;
-      const top = geometryDirty ? scrollY + section.element.getBoundingClientRect().top : section.top;
-      scrollTo({ top: top - 12, behavior: "instant" });
+      landedChapter = undefined;
+      pendingChapter = { index, request };
+      const top = scrollY + section.element.getBoundingClientRect().top;
+      scrollTo({ top: top - 18, behavior: "instant" });
+      schedule();
     }
   });
   schedule();
@@ -173,6 +199,15 @@ window.addEventListener("message", (event) => {
   if (!frameNavigationEnabled || event.source !== frame.contentWindow || event.origin !== "null" || event.data?.type !== readingMessage) return;
   const data = event.data;
   if (data.event === "outline" && Array.isArray(data.labels)) renderOutline(data.labels);
+  if (data.request === chapterRequest && chapterRequest > 0) {
+    if (data.event === "chapter-landed") {
+      document.dispatchEvent(new CustomEvent("notebook-chapter-landed", {
+        detail: { left: data.left, top: data.top, height: data.height },
+      }));
+    } else if (data.event === "chapter-clear") {
+      document.dispatchEvent(new Event("notebook-chapter-clear"));
+    }
+  }
   if (data.event === "progress" && Number.isFinite(data.progress)) {
     document.dispatchEvent(new CustomEvent("notebook-frame-progress", { detail: Math.max(0, Math.min(1, data.progress)) }));
     const active = Number.isInteger(data.active) ? outlineList.children[data.active]?.firstElementChild : null;
@@ -197,8 +232,10 @@ wideOutline.addEventListener("change", () => { outline.open = wideOutline.matche
 outlineList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-chapter]");
   if (!button) return;
-  document.dispatchEvent(new Event("notebook-chapter-jump"));
-  frame.contentWindow?.postMessage({ type: readingMessage, event: "chapter", index: Number(button.dataset.chapter) }, "*");
+  document.dispatchEvent(new Event("notebook-chapter-clear"));
+  frame.contentWindow?.postMessage({
+    type: readingMessage, event: "chapter", index: Number(button.dataset.chapter), request: ++chapterRequest,
+  }, "*");
   if (!wideOutline.matches) {
     outline.open = false;
     document.querySelector(".reading-tools button")?.focus({ preventScroll: true });
@@ -206,6 +243,7 @@ outlineList.addEventListener("click", (event) => {
 });
 
 document.addEventListener("notebook-frame-top", () => {
+  chapterRequest++;
   frame.contentWindow?.postMessage({ type: readingMessage, event: "top" }, "*");
 });
 

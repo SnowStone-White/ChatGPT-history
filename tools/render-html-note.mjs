@@ -34,9 +34,9 @@ export function renderHtmlNote({ sourcePath, viewPath, originalHtml }) {
   <link rel="stylesheet" href="${url("style.css")}">
   <link rel="stylesheet" href="${url("html-view.css")}?v=reader-interactions" data-html-note-styles>
   <link rel="stylesheet" href="${url("assets/katex/katex.min.css")}">
-  <link rel="stylesheet" href="${url("effects.css")}?v=chapter-fade">
-  <script type="module" src="${url("html-view.js")}?v=chapter-fade"></script>
-  <script type="module" src="${url("effects.js")}?v=chapter-fade"></script>
+  <link rel="stylesheet" href="${url("effects.css")}?v=chapter-landing">
+  <script type="module" src="${url("html-view.js")}?v=chapter-landing"></script>
+  <script type="module" src="${url("effects.js")}?v=chapter-landing"></script>
 </head>
 <body class="html-note-reader">
   <a class="skip-link" href="#htmlNoteTitle">跳到笔记</a>
@@ -75,6 +75,7 @@ export function renderHtmlNote({ sourcePath, viewPath, originalHtml }) {
       </details>
       <div class="html-note-surface" id="htmlNoteSurface"${enhanced}>
       <div class="chapter-fade" aria-hidden="true"></div>
+      <div class="chapter-landing" aria-hidden="true"></div>
       <p class="html-note-status" id="htmlNoteStatus" role="status">正在载入 HTML 笔记…</p>
       <template id="htmlNoteFrame">${iframe}></iframe></template>
       <noscript>

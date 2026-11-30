@@ -268,14 +268,15 @@ export async function renderNote({ sourcePath, viewPath, markdown, notePages, la
   <link rel="stylesheet" href="${relativeUrl(viewPath, "style.css")}">
   <link rel="stylesheet" href="${relativeUrl(viewPath, "assets/katex/katex.min.css")}">
   <link rel="stylesheet" href="${relativeUrl(viewPath, "article.css")}?v=chapter-fade">
-  <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}?v=chapter-fade">
-  <script type="module" src="${relativeUrl(viewPath, "reader.js")}?v=chapter-fade"></script>
-  <script type="module" src="${relativeUrl(viewPath, "effects.js")}?v=chapter-fade"></script>
+  <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}?v=chapter-landing">
+  <script type="module" src="${relativeUrl(viewPath, "reader.js")}?v=chapter-landing"></script>
+  <script type="module" src="${relativeUrl(viewPath, "effects.js")}?v=chapter-landing"></script>
 </head>
 <body class="article-page">
   <a class="skip-link" href="#note-reader-body">跳到正文</a>
   <div class="note-progress" data-reading-progress aria-hidden="true"></div>
   <div class="chapter-fade" aria-hidden="true"></div>
+  <div class="chapter-landing" aria-hidden="true"></div>
   <header class="site-header article-nav">
     <a class="brand" href="${homeUrl}" aria-label="夜读笔记首页">
       <span class="brand-mark" aria-hidden="true">✦</span>

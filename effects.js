@@ -141,6 +141,7 @@ export function installNotebookEffects() {
   const compactLayout = window.matchMedia("(max-width: 44rem)");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const chapterFade = document.querySelector(".chapter-fade");
+  const chapterLanding = document.querySelector(".chapter-landing");
   const resizableOutline = document.querySelector("[data-reader-toc], [data-html-toc]");
   const compactOutline = matchMedia("(max-width: 900px)");
   if (resizableOutline) {
@@ -170,6 +171,7 @@ export function installNotebookEffects() {
 
   function updateNavigation() {
     scrollFrame = 0;
+    if (landingAnimation && Math.abs(scrollY - landingScroll) > 2) clearChapterLanding();
     if (measureScroll) {
       maxScroll = root.scrollHeight - innerHeight;
       measureScroll = false;
@@ -221,6 +223,7 @@ export function installNotebookEffects() {
   function returnToTop() {
     const animated = enabled && !reducedMotion.matches;
     const longJump = readingPage && (scrollY >= innerHeight || embeddedProgress > 0);
+    clearChapterLanding();
     if (longJump) fadeChapter();
     if (animated) topButton.firstElementChild.animate?.(
       [{ transform: "translateY(3px)" }, { transform: "translateY(-5px)" }, { transform: "translateY(0)" }],
@@ -252,12 +255,42 @@ export function installNotebookEffects() {
   let frame = 0;
   let layer = null;
   let fadeAnimation;
+  let landingAnimation;
+  let landingScroll = 0;
   const bursts = [];
 
   function fadeChapter() {
     if (!enabled || reducedMotion.matches || !chapterFade?.animate) return;
     fadeAnimation?.cancel();
     fadeAnimation = chapterFade.animate([{ opacity: .58 }, { opacity: 0 }], { duration: 170, easing: "ease-out" });
+  }
+
+  function clearChapterLanding() {
+    landingAnimation?.cancel();
+    landingAnimation = undefined;
+  }
+
+  function showChapterLanding({ detail }) {
+    if (!enabled || reducedMotion.matches || !chapterLanding?.animate || !detail) return;
+    const { left, top, height } = detail;
+    if (![left, top, height].every(Number.isFinite) || left < 0 || left >= innerWidth
+        || top >= innerHeight || height <= 0 || top + height <= 0) return;
+    clearChapterLanding();
+    const start = Math.max(0, top - 3);
+    chapterLanding.style.left = `${Math.max(2, left - 11)}px`;
+    chapterLanding.style.top = `${start}px`;
+    chapterLanding.style.height = `${Math.min(94, Math.min(top + height + 3, innerHeight) - start)}px`;
+    landingScroll = scrollY;
+    const animation = chapterLanding.animate([
+      { opacity: .25, transform: "translateX(-7px) scaleY(.6)" },
+      { offset: .18, opacity: 1, transform: "none" },
+      { offset: .63, opacity: 1, transform: "none" },
+      { opacity: 0, transform: "none" },
+    ], { duration: 710, easing: "ease-out" });
+    landingAnimation = animation;
+    animation.onfinish = () => {
+      if (landingAnimation === animation) landingAnimation = undefined;
+    };
   }
 
   function releaseBurst(burst) {
@@ -279,7 +312,10 @@ export function installNotebookEffects() {
     enabled = preference === "on" || (preference !== "off" && !reducedMotion.matches);
     root.dataset.effects = enabled ? "on" : "off";
     effectsToggle?.setAttribute("aria-pressed", String(enabled));
-    if (!enabled || reducedMotion.matches) fadeAnimation?.cancel();
+    if (!enabled || reducedMotion.matches) {
+      fadeAnimation?.cancel();
+      clearChapterLanding();
+    }
     if (!enabled) {
       resetPointer();
       for (const burst of [...bursts]) releaseBurst(burst);
@@ -381,7 +417,10 @@ export function installNotebookEffects() {
   if (hero || dock) window.addEventListener("pointermove", trackPointer, { passive: true });
   window.addEventListener("pointerdown", sparkAt, { passive: true });
   document.addEventListener("notebook-frame-click", (event) => sparkAt(event.detail));
-  if (chapterFade) document.addEventListener("notebook-chapter-jump", fadeChapter);
+  if (chapterLanding) {
+    document.addEventListener("notebook-chapter-landed", showChapterLanding);
+    document.addEventListener("notebook-chapter-clear", clearChapterLanding);
+  }
   root.addEventListener("pointerleave", resetPointer);
   window.addEventListener("blur", resetPointer);
   document.addEventListener("visibilitychange", () => {
