@@ -40,7 +40,7 @@ export function renderHtmlNote({ sourcePath, viewPath, originalHtml }) {
   <header class="site-header html-note-header">
     <a class="brand" href="${url("index.html")}" aria-label="夜读笔记首页">
       <span class="brand-mark" aria-hidden="true">✦</span>
-      <span>SnowStone<span class="brand-caption">夜读笔记</span></span>
+      <span>夜读笔记</span>
     </a>
     <nav class="site-nav" aria-label="主导航">
       <a href="${url("index.html")}">首页</a>

@@ -3,23 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="按分类浏览 SnowStone 的学习笔记与公开对话存档">
+  <meta name="description" content="按分类浏览夜读笔记里的学习笔记与公开技术对话">
   <meta name="theme-color" content="#0d1020">
   <title>笔记档案 · 夜读笔记</title>
-  <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./effects.css?v=mascot-3">
+  <link rel="stylesheet" href="./style.css?v=guide-1">
+  <link rel="stylesheet" href="./effects.css?v=mascot-4">
 </head>
 <body class="archive-page">
   <a class="skip-link" href="#archive">跳到笔记档案</a>
   <header class="site-header">
     <a class="brand" href="./" aria-label="夜读笔记首页">
       <span class="brand-mark" aria-hidden="true">✦</span>
-      <span>SnowStone<span class="brand-caption">夜读笔记</span></span>
+      <span>夜读笔记</span>
     </a>
     <nav class="site-nav" aria-label="主导航">
       <a href="./">首页</a>
       <a href="./archive.html" aria-current="page">档案</a>
-      <a class="nav-github" href="https://github.com/SnowStone-White/ChatGPT-history" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
     <div class="header-tools">
       <label class="theme-control">
@@ -30,7 +29,7 @@
           <option value="dark">深色</option>
         </select>
       </label>
-      <a class="manage-link" id="manageLink" href="https://github.com/SnowStone-White/ChatGPT-history/tree/main" target="_blank" rel="noopener noreferrer"><span id="manageLabel">GitHub 编辑</span> <span aria-hidden="true">↗</span></a>
+      <a class="manage-link" id="manageLink" target="_blank" rel="noopener noreferrer" hidden>管理笔记 <span aria-hidden="true">↗</span></a>
     </div>
   </header>
 
@@ -69,6 +68,7 @@
             </label>
             <select id="typeFilter" aria-label="文件类型">
               <option value="all">全部类型</option>
+              <option value="markdown">Markdown</option>
               <option value="html">HTML</option>
               <option value="pdf">PDF</option>
               <option value="image">图片</option>
@@ -103,14 +103,14 @@
   </main>
 
   <footer class="site-footer">
-    <span>✦ <span>SnowStone · 夜读笔记</span></span>
-    <a href="https://github.com/SnowStone-White/ChatGPT-history" target="_blank" rel="noopener noreferrer"><span id="versionInfo">源代码</span> ↗</a>
+    <span>✦ <span>夜读笔记</span></span>
+    <a href="./">返回首页 <span aria-hidden="true">→</span></a>
   </footer>
 
   <aside class="corner-tools" aria-label="页面装饰设置">
     <div class="mascot-dock" id="mascotDock" aria-hidden="true" hidden>
       <div class="mascot-frame">
-        <img src="./assets/night-mascot.webp?v=2" width="560" height="512" alt="" decoding="async">
+        <img src="./assets/night-mascot-rounded.webp" width="656" height="600" alt="" decoding="async">
         <span class="mascot-eye mascot-eye-left" data-mascot-eye><span class="mascot-pupil" data-mascot-pupil></span></span>
         <span class="mascot-eye mascot-eye-right" data-mascot-eye><span class="mascot-pupil" data-mascot-pupil></span></span>
       </div>
@@ -121,7 +121,7 @@
     </div>
   </aside>
 
-  <script type="module" src="./script.js"></script>
-  <script type="module" src="./effects.js?v=mascot-2"></script>
+  <script type="module" src="./script.js?v=guide-1"></script>
+  <script type="module" src="./effects.js?v=mascot-4"></script>
 </body>
 </html>

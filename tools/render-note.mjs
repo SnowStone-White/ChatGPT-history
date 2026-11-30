@@ -196,9 +196,9 @@ export async function renderNote({ sourcePath, viewPath, markdown, notePages, la
   <link rel="stylesheet" href="${relativeUrl(viewPath, "style.css")}">
   <link rel="stylesheet" href="${relativeUrl(viewPath, "assets/katex/katex.min.css")}">
   <link rel="stylesheet" href="${relativeUrl(viewPath, "article.css")}">
-  <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}?v=mascot-3">
+  <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}?v=mascot-4">
   <script type="module" src="${relativeUrl(viewPath, "reader.js")}"></script>
-  <script type="module" src="${relativeUrl(viewPath, "effects.js")}?v=mascot-3"></script>
+  <script type="module" src="${relativeUrl(viewPath, "effects.js")}?v=mascot-4"></script>
 </head>
 <body class="article-page">
   <a class="skip-link" href="#note-reader-body">跳到正文</a>
@@ -206,7 +206,7 @@ export async function renderNote({ sourcePath, viewPath, markdown, notePages, la
   <header class="site-header article-nav">
     <a class="brand" href="${homeUrl}" aria-label="夜读笔记首页">
       <span class="brand-mark" aria-hidden="true">✦</span>
-      <span>SnowStone<span class="brand-caption">夜读笔记</span></span>
+      <span>夜读笔记</span>
     </a>
     <nav class="site-nav" aria-label="主导航">
       <a href="${homeUrl}">首页</a>

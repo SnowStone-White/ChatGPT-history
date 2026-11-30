@@ -1,11 +1,7 @@
 import { createReleaseSync, VERSION_CHECK_INTERVAL } from "./release-sync.js";
-import { adminUrl } from "./site-config.js";
 import { initializeTheme } from "./theme.js";
 
 const byId = (id) => document.getElementById(id);
-const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
-  year: "numeric", month: "2-digit", day: "2-digit",
-});
 const noteTypes = {
   html: "HTML",
   htm: "HTML",
@@ -44,7 +40,7 @@ function noteItem(file) {
   const type = Object.hasOwn(noteTypes, extension) ? noteTypes[extension] : "文件";
   const badge = element("span", "home-note-type", type);
   badge.setAttribute("aria-hidden", "true");
-  const title = file.name.replace(/\.(?:md|markdown|html?)$/i, "") || file.name;
+  const title = file.name.replace(/\.(?:md|markdown|html?)$/i, "").replace(/^✅\s*/u, "") || file.name;
   const directory = file.browsePath.split("/").slice(0, -1).join(" / ");
   const content = element("span", "home-note-content");
   content.append(element("span", "home-note-title", title), element("span", "home-note-directory", directory));
@@ -52,8 +48,9 @@ function noteItem(file) {
 
   const date = timestamp(file.lastModified);
   if (Number.isFinite(date)) {
-    const updated = element("time", "home-note-date", dateFormatter.format(date));
-    updated.dateTime = new Date(date).toISOString();
+    const month = new Date(date).toISOString().slice(0, 7);
+    const updated = element("time", "home-note-date", month.replace("-", "."));
+    updated.dateTime = month;
     link.append(updated);
   }
   item.append(link);
@@ -81,7 +78,7 @@ function collectionItem(name, count) {
   return item;
 }
 
-function renderHome(manifest, release) {
+function renderHome(manifest) {
   const files = manifest.files;
   const categories = new Map();
   for (const file of files) {
@@ -114,7 +111,6 @@ function renderHome(manifest, release) {
     recentNotes.classList.add("home-content-enter");
     collectionList.classList.add("home-content-enter");
   }
-  byId("versionInfo").textContent = `GitHub · ${release.sourceCommit.slice(0, 7)}`;
 }
 
 const releases = createReleaseSync({
@@ -145,10 +141,6 @@ function redirectArchiveHash() {
 
 if (!redirectArchiveHash()) {
   initializeTheme();
-  if (adminUrl) {
-    byId("manageLink").href = adminUrl;
-    byId("manageLabel").textContent = "管理笔记";
-  }
   document.addEventListener("visibilitychange", checkWhileVisible);
   window.addEventListener("focus", checkWhileVisible);
   window.addEventListener("online", checkWhileVisible);

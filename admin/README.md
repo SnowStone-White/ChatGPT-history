@@ -23,7 +23,7 @@
 | `GITHUB_INSTALLATION_ID` | 应用在该仓库的安装 ID |
 | `SESSION_SECRET` | 至少 32 字节的随机值，使用 Secret 类型 |
 
-4. 打开 Worker 地址，用仓库所有者的账号登录并确认能看到笔记列表。在 GitHub 仓库的 **Settings → Secrets and variables → Actions → Variables** 写入 `NOTES_ADMIN_URL`，值为 Worker 地址。手动运行一次 `Build and publish notes`，首页的「管理笔记」会链接到 Worker。
+4. 打开 Worker 地址，用仓库所有者的账号登录并确认能看到笔记列表。在 GitHub 仓库的 **Settings → Secrets and variables → Actions → Variables** 写入 `NOTES_ADMIN_URL`，值为 Worker 地址。手动运行一次 `Build and publish notes`，档案页的「管理笔记」会链接到 Worker。
 
 [Cloudflare 静态资源文档](https://developers.cloudflare.com/workers/static-assets/) · [GitHub App 设置文档](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app)
 
