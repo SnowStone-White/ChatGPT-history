@@ -1,0 +1,41 @@
+name: Publish confidential notes
+
+on:
+  push:
+    branches: [main]
+    paths: ['notes/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: private-library-publication
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: confidential
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: SnowStone-White/ChatGPT-history
+          ref: private-library-publisher-v1
+          path: publisher
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: publisher
+      - name: Upload private notes to Firebase
+        run: npm run publish:private -- ../confidential
+        working-directory: publisher
+        env:
+          FIREBASE_WEB_CONFIG: ${{ vars.FIREBASE_WEB_CONFIG }}
+          FIREBASE_PRIVATE_PUBLISHER_EMAIL: ${{ vars.FIREBASE_PRIVATE_PUBLISHER_EMAIL }}
+          FIREBASE_PRIVATE_PUBLISHER_PASSWORD: ${{ secrets.FIREBASE_PRIVATE_PUBLISHER_PASSWORD }}

@@ -13,7 +13,7 @@ const require = createRequire(import.meta.url);
 const legacyNotes = "FGTCTLC论文笔记";
 const markdownPattern = /\.(?:md|markdown)$/i;
 const htmlPattern = /\.html?$/i;
-const rootProjectFiles = new Set(["index.html", "archive.html", "readme.md"]);
+const rootProjectFiles = new Set(["index.html", "archive.html", "private.html", "readme.md"]);
 const guideRedirects = new Map([
   ["docs/index.html", "notes/网站说明/网站概览.html"],
   ["docs/design.html", "notes/网站说明/界面与交互设计.html"],
@@ -24,6 +24,7 @@ const standaloneGuides = new Set(guideRedirects.values());
 const frontendFiles = [
   "index.html", "home.css", "home.js", "archive.html", "script.js", "style.css", "theme.js",
   "release-sync.js", "article.css", "reader.js", "html-view.css", "html-view.js", "effects.js", "effects.css",
+  "private.html", "private.css", "private.js", "private-entry.js",
 ];
 const adminFiles = ["admin.css", "admin.js", "admin-preview.js"];
 const outputHashes = new Map();
@@ -60,6 +61,10 @@ function collectFiles() {
   return [...new Set(files.split("\0").filter(Boolean))].sort(comparePaths).flatMap(relPath => {
     const parts = relPath.split("/");
     if (parts.some(part => !part || part.startsWith("."))) return [];
+    if (parts.some(part => /^(?:private|private-notes|保密|保密笔记|私密笔记)$/i.test(part))) {
+      throw new Error("A private notes directory was found in the public checkout.");
+    }
+    if (/\.(?:xhtml|xht|svg|svgz|xml)$/i.test(relPath)) return [];
 
     const source = path.join(repoRoot, relPath);
     const info = fs.lstatSync(source, { throwIfNoEntry: false });
@@ -78,7 +83,7 @@ function collectFiles() {
       return [{ relPath, source, browsePath: parts.length === 2 ? `未分类/${name}` : name }];
     }
     if (parts[0] === legacyNotes) return [{ relPath, source, browsePath: relPath }];
-    if (parts[0] === "assets" && parts[1] !== "katex") return [{ relPath, source }];
+    if (parts[0] === "assets" && /\.(?:png|jpe?g|gif|webp|avif|css)$/i.test(relPath)) return [{ relPath, source }];
     return [];
   });
 }
@@ -126,8 +131,10 @@ function copyFrontend() {
   writeAsset("manage/index.html", adminPage.replace('<html lang="zh-CN">', '<html lang="zh-CN" data-static-admin>'));
   for (const relPath of adminFiles) copyAsset(`manage/${relPath}`, path.join(adminSource, relPath));
 
-  const firebaseBundle = path.join(repoRoot, ".build", "firebase-release.js");
-  if (fs.existsSync(firebaseBundle)) copyAsset("firebase-release.js", firebaseBundle);
+  for (const name of ["firebase-release.js", "firebase-private.js"]) {
+    const firebaseBundle = path.join(repoRoot, ".build", name);
+    if (fs.existsSync(firebaseBundle)) copyAsset(name, firebaseBundle);
+  }
 
   const katexDist = path.dirname(require.resolve("katex"));
   copyAsset("assets/katex/katex.min.css", path.join(katexDist, "katex.min.css"));
@@ -187,7 +194,9 @@ async function build() {
   const files = [];
   for (const { relPath, source, browsePath } of sources) {
     const body = fs.readFileSync(source);
-    const sha = writeAsset(relPath, body);
+    const exportedHtml = browsePath && htmlPattern.test(relPath) && !standaloneGuides.has(relPath);
+    const downloadPath = exportedHtml ? `source-download/${relPath}.txt` : relPath;
+    const sha = writeAsset(downloadPath, body);
     if (!browsePath) continue;
 
     const viewPath = notePages.get(relPath) || relPath;
@@ -197,8 +206,10 @@ async function build() {
       const category = path.posix.dirname(browsePath);
       const page = await renderNote({ sourcePath: relPath, viewPath, markdown, notePages, lastModified, category });
       writeAsset(viewPath, page);
-    } else if (htmlPattern.test(relPath) && viewPath !== relPath) {
-      writeAsset(viewPath, renderHtmlNote({ sourcePath: relPath, viewPath, originalHtml: body.toString("utf8") }));
+    } else if (exportedHtml) {
+      const originalHtml = body.toString("utf8");
+      writeAsset(viewPath, renderHtmlNote({ sourcePath: relPath, viewPath, originalHtml, downloadPath }));
+      writeAsset(relPath, renderHtmlNote({ sourcePath: relPath, viewPath: relPath, originalHtml, downloadPath }));
     }
 
     files.push({

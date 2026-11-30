@@ -70,7 +70,7 @@ function titleKey(value) {
 
 const numberedSection = /^(?:[一二三四五六七八九十百零〇]+[、．.]|\d+[、．）]|\d+[.)](?:\s|$)|第\s*[\d一二三四五六七八九十百零〇]+\s*[章节部分篇])/u;
 
-function decorateNote({ sourcePath, viewPath, notePages, title }) {
+function decorateNote({ sourcePath, viewPath, notePages, title, resolveLink }) {
   return (tree, file) => {
     const slugger = new GithubSlugger();
     const leading = tree.children.find(node => node.type === "element");
@@ -106,7 +106,9 @@ function decorateNote({ sourcePath, viewPath, notePages, title }) {
 
         const key = node.tagName === "a" ? "href" : node.tagName === "img" ? "src" : null;
         if (key && typeof node.properties[key] === "string") {
-          const url = linkFromNote(node.properties[key], sourcePath, viewPath, notePages, key === "src");
+          const url = resolveLink
+            ? resolveLink(node.properties[key], key === "src")
+            : linkFromNote(node.properties[key], sourcePath, viewPath, notePages, key === "src");
           if (url === undefined) delete node.properties[key];
           else node.properties[key] = url;
         }
@@ -232,13 +234,26 @@ function renderToc(headings) {
     </aside>`;
 }
 
-export async function renderNote({ sourcePath, viewPath, markdown, notePages, lastModified, category }) {
+export function renderPrivateReading({ heading, outline, body, format }) {
+  return `
+    <header class="note-masthead">
+      <a href="./private.html">← 保密笔记</a>
+      ${heading}
+      <div class="note-metadata"><span class="note-format">${format}</span></div>
+    </header>
+    <div class="note-reader-grid">
+      ${renderToc(outline)}
+      <article class="article-content" id="note-reader-body" tabindex="-1">${body}</article>
+    </div>`;
+}
+
+export async function renderNote({ sourcePath, viewPath, markdown, notePages, lastModified, category, resolveLink }) {
   const processor = unified()
     .use(remarkParse)
     .use(remarkGfm)
     .use(remarkMath)
     .use(remarkRehype)
-    .use(decorateNote, { sourcePath, viewPath, notePages, title: path.basename(sourcePath, path.extname(sourcePath)) })
+    .use(decorateNote, { sourcePath, viewPath, notePages, title: path.basename(sourcePath, path.extname(sourcePath)), resolveLink })
     .use(renderNoteMath)
     .use(extractTitleHeading)
     .use(partitionLongNote)
@@ -250,6 +265,7 @@ export async function renderNote({ sourcePath, viewPath, markdown, notePages, la
     id,
     labelHtml: processor.stringify({ type: "root", children: outlineContent(node) }),
   }));
+  if (resolveLink) return renderPrivateReading({ heading, outline, body: String(file), format: "Markdown" });
   const homeUrl = relativeUrl(viewPath, "index.html");
   const archiveUrl = relativeUrl(viewPath, "archive.html");
   const folder = category ?? sourcePath.split("/").slice(0, -1).join("/");

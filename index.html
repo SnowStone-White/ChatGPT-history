@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./style.css?v=reading-polish">
   <link rel="stylesheet" href="./home.css?v=guide-notes">
   <link rel="stylesheet" href="./effects.css?v=reading-polish">
+  <link rel="stylesheet" href="./private.css?v=private-library">
 </head>
 <body class="home-page">
   <a class="skip-link" href="#homeMain">跳到主页内容</a>
@@ -61,10 +62,15 @@
 
       <section class="home-collections" id="collections" aria-labelledby="collections-title">
         <div class="home-section-heading">
-          <h2 id="collections-title">按分类浏览</h2>
+          <h2 id="collections-title">公开笔记</h2>
           <p id="collectionSummary" hidden></p>
         </div>
         <ul class="home-collection-list" id="homeCollections"></ul>
+        <div class="private-entry" data-private-entry>
+          <span data-private-locked><span aria-hidden="true">🔒</span> 保密笔记</span>
+          <a hidden data-private-link>保密笔记 <span aria-hidden="true">→</span></a>
+          <small data-private-caption>私人归档，仅供站主本人查阅。</small>
+        </div>
       </section>
     </div>
 
@@ -131,6 +137,7 @@
   </aside>
 
   <script type="module" src="./home.js?v=site-performance"></script>
+  <script type="module" src="./private-entry.js?v=private-library"></script>
   <script type="module" src="./effects.js?v=reading-polish"></script>
 </body>
 </html>

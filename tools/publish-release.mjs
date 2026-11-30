@@ -13,7 +13,7 @@ async function readJsonFile(file, description) {
   }
 }
 
-function readFirebaseConfig() {
+export function readFirebaseConfig() {
   let config;
   try {
     config = JSON.parse(process.env.FIREBASE_WEB_CONFIG ?? '');
@@ -100,12 +100,12 @@ async function verifyPages(url, expectedHash) {
   throw new Error('The published GitHub Pages manifest could not be verified. Firebase was left unchanged.');
 }
 
-async function firebaseRequest(url, options, description) {
+export async function firebaseRequest(url, options, description) {
   let response;
   try {
     response = await fetch(url, {
       ...options,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...options.headers },
       redirect: 'error',
       signal: AbortSignal.timeout(requestTimeout),
     });
@@ -120,7 +120,7 @@ async function firebaseRequest(url, options, description) {
   return response;
 }
 
-async function getPublisherToken(apiKey, email, password) {
+export async function getPublisherToken(apiKey, email, password) {
   const signIn = new URL('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword');
   signIn.searchParams.set('key', apiKey);
   const response = await firebaseRequest(signIn, {
@@ -166,9 +166,11 @@ async function publishFirebase() {
   console.log(`Published Firebase release ${version.buildId.slice(0, 12)}.`);
 }
 
-try {
-  await publishFirebase();
-} catch (error) {
-  console.error(`Firebase notification failed. ${error.message}`);
-  process.exitCode = 1;
+if (import.meta.main) {
+  try {
+    await publishFirebase();
+  } catch (error) {
+    console.error(`Firebase notification failed. ${error.message}`);
+    process.exitCode = 1;
+  }
 }
