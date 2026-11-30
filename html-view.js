@@ -5,7 +5,6 @@ const status = document.getElementById("htmlNoteStatus");
 const template = document.getElementById("htmlNoteFrame");
 const original = document.getElementById("htmlNoteOriginal");
 const sourceUrl = new URL(original.href);
-const stylesheetUrl = new URL("./html-view.css?v=reading-1", import.meta.url).href;
 const frame = template.content.firstElementChild.cloneNode();
 const themeMessage = "notebook-html-note-theme";
 const readingMessage = "notebook-html-note-reading";
@@ -24,9 +23,47 @@ function escapeAttribute(value) {
 
 // This function runs inside the opaque-origin iframe. It exposes only navigation state.
 function installFrameNavigation(channel) {
-  const sections = [...document.querySelectorAll(".bubble-user, .bubble-gpt :is(h1,h2,h3,h4)")]
-    .map((element) => ({ element, label: element.textContent.trim().replace(/\s+/g, " ").slice(0, 76) }))
-    .filter(({ label }) => label).slice(0, 250);
+  function readLabel(element) {
+    const parts = [];
+    let remaining = 76;
+    function addText(value) {
+      const text = value.replace(/\s+/g, " ").slice(0, remaining);
+      if (!text) return;
+      if (typeof parts.at(-1) === "string") parts[parts.length - 1] += text;
+      else parts.push(text);
+      remaining -= text.length;
+    }
+    function collect(node) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        addText(node.data);
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE
+        || node.matches('[hidden], [aria-hidden="true"], svg, script, style, button')) return;
+      if (node.matches(".katex")) {
+        const tex = node.querySelector('annotation[encoding="application/x-tex"]')?.textContent.trim();
+        const text = (node.querySelector(".katex-html")?.textContent || tex || "").trim().slice(0, remaining);
+        if (tex && tex.length <= 400) {
+          parts.push({ tex, text });
+          remaining -= Math.max(1, text.length);
+        } else addText(text);
+        return;
+      }
+      if (node.tagName === "BR") addText(" ");
+      for (const child of node.childNodes) {
+        if (!remaining) break;
+        collect(child);
+      }
+    }
+    collect(element);
+    return parts;
+  }
+  const sections = [];
+  for (const element of document.querySelectorAll(".bubble-user, .bubble-gpt :is(h1,h2,h3,h4)")) {
+    const label = readLabel(element);
+    if (label.some(part => typeof part !== "string" || part.trim())) sections.push({ element, label });
+    if (sections.length === 250) break;
+  }
   const send = (event, payload) => parent.postMessage({ type: channel, event, ...payload }, "*");
   send("outline", { labels: sections.map(({ label }) => label) });
   let scheduled = false;
@@ -87,20 +124,47 @@ function installFrameNavigation(channel) {
   schedule();
 }
 
+async function typesetOutlineMath(formulas) {
+  // The frame supplies text and TeX only. Keep its markup out of the parent.
+  const { default: katex } = await import("./assets/katex/katex.mjs");
+  for (let start = 0; start < formulas.length; start += 12) {
+    for (const { element, tex } of formulas.slice(start, start + 12)) {
+      if (!element.isConnected) return;
+      try {
+        katex.render(tex, element, { trust: false, maxSize: 8, maxExpand: 250, strict: "ignore" });
+      } catch {
+        // If an export used a custom macro, keep its visible formula text.
+      }
+    }
+    if (start + 12 < formulas.length) await new Promise(resolve => setTimeout(resolve, 0));
+  }
+}
+
 function renderOutline(labels) {
+  const formulas = [];
   outlineList.replaceChildren(...[...labels.slice(0, 250).entries()]
-    .filter(([, label]) => typeof label === "string")
+    .filter(([, label]) => Array.isArray(label))
     .map(([index, label]) => {
       const item = document.createElement("li");
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = label.slice(0, 76);
+      for (const part of label.slice(0, 24)) {
+        if (typeof part === "string") {
+          button.append(part.slice(0, 76));
+        } else if (typeof part?.tex === "string" && part.tex.length <= 400 && typeof part.text === "string") {
+          const element = document.createElement("span");
+          element.textContent = part.text.slice(0, 76);
+          button.append(element);
+          formulas.push({ element, tex: part.tex });
+        }
+      }
       button.dataset.chapter = String(index);
       item.append(button);
       return item;
     }));
   outline.open = matchMedia("(min-width: 901px)").matches;
   outline.hidden = !outlineList.childElementCount;
+  if (formulas.length) typesetOutlineMath(formulas).catch(() => { /* Keep the visible fallback text. */ });
 }
 
 window.addEventListener("message", (event) => {
@@ -177,7 +241,7 @@ async function showNote() {
   if (surface.hasAttribute("data-chat-export") && !sourceUrl.hash) {
     try {
       const response = await fetch(sourceUrl);
-      const stylesheet = Array.from(document.styleSheets).find(({ href }) => href === stylesheetUrl);
+      const stylesheet = document.querySelector("[data-html-note-styles]")?.sheet;
       const themeRules = Array.from(stylesheet?.cssRules ?? [], (rule) => rule.cssText).join("\n");
       if (response.ok && themeRules) themedPage = createThemedDocument(await response.text(), themeRules);
     } catch {

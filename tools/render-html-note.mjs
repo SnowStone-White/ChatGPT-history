@@ -32,9 +32,10 @@ export function renderHtmlNote({ sourcePath, viewPath, originalHtml }) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${title} · 夜读笔记</title>
   <link rel="stylesheet" href="${url("style.css")}">
-  <link rel="stylesheet" href="${url("html-view.css")}?v=reading-1">
-  <link rel="stylesheet" href="${url("effects.css")}?v=note-performance">
-  <script type="module" src="${url("html-view.js")}?v=note-performance"></script>
+  <link rel="stylesheet" href="${url("html-view.css")}?v=outline-math" data-html-note-styles>
+  <link rel="stylesheet" href="${url("assets/katex/katex.min.css")}">
+  <link rel="stylesheet" href="${url("effects.css")}?v=reader-sky">
+  <script type="module" src="${url("html-view.js")}?v=outline-math"></script>
   <script type="module" src="${url("effects.js")}?v=note-performance"></script>
 </head>
 <body class="html-note-reader">
