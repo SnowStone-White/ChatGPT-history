@@ -41,7 +41,6 @@
 html { scroll-behavior: smooth; }
 body {
   margin: 0;
-  min-width: 285px;
   background: radial-gradient(ellipse at 70% -170px, color-mix(in srgb, var(--accent-wash) 75%, transparent), transparent 46rem), var(--page);
   color: var(--text);
   font: 400 15px/1.6 var(--sans);
@@ -456,6 +455,17 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .note-link { gap: 8px; }
   .note-icon { width: 30px; height: 32px; }
   .note-title { font-size: 13px; }
+}
+
+@media (max-width: 370px) {
+  .site-header { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+  .brand { gap: 6px; font-size: 13px; }
+  .brand-mark { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 9px; font-size: 17px; }
+  .brand-caption { font-size: 9px; letter-spacing: .12em; }
+  .header-tools { gap: 4px; }
+  .theme-control { padding-inline: 5px; }
+  .theme-control > span { display: none; }
+  .manage-link { gap: 4px; padding-inline: 6px; font-size: 11px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
