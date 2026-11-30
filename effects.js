@@ -140,6 +140,7 @@ export function installNotebookEffects() {
   const finePointer = window.matchMedia("(any-hover: hover) and (any-pointer: fine)");
   const compactLayout = window.matchMedia("(max-width: 44rem)");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const chapterFade = document.querySelector(".chapter-fade");
   const resizableOutline = document.querySelector("[data-reader-toc], [data-html-toc]");
   const compactOutline = matchMedia("(max-width: 900px)");
   if (resizableOutline) {
@@ -219,6 +220,8 @@ export function installNotebookEffects() {
 
   function returnToTop() {
     const animated = enabled && !reducedMotion.matches;
+    const longJump = readingPage && (scrollY >= innerHeight || embeddedProgress > 0);
+    if (longJump) fadeChapter();
     if (animated) topButton.firstElementChild.animate?.(
       [{ transform: "translateY(3px)" }, { transform: "translateY(-5px)" }, { transform: "translateY(0)" }],
       { duration: 440, easing: "ease-out" }
@@ -248,7 +251,14 @@ export function installNotebookEffects() {
   let pointer = null;
   let frame = 0;
   let layer = null;
+  let fadeAnimation;
   const bursts = [];
+
+  function fadeChapter() {
+    if (!enabled || reducedMotion.matches || !chapterFade?.animate) return;
+    fadeAnimation?.cancel();
+    fadeAnimation = chapterFade.animate([{ opacity: .58 }, { opacity: 0 }], { duration: 170, easing: "ease-out" });
+  }
 
   function releaseBurst(burst) {
     clearTimeout(burst.timer);
@@ -269,6 +279,7 @@ export function installNotebookEffects() {
     enabled = preference === "on" || (preference !== "off" && !reducedMotion.matches);
     root.dataset.effects = enabled ? "on" : "off";
     effectsToggle?.setAttribute("aria-pressed", String(enabled));
+    if (!enabled || reducedMotion.matches) fadeAnimation?.cancel();
     if (!enabled) {
       resetPointer();
       for (const burst of [...bursts]) releaseBurst(burst);
@@ -370,6 +381,7 @@ export function installNotebookEffects() {
   if (hero || dock) window.addEventListener("pointermove", trackPointer, { passive: true });
   window.addEventListener("pointerdown", sparkAt, { passive: true });
   document.addEventListener("notebook-frame-click", (event) => sparkAt(event.detail));
+  if (chapterFade) document.addEventListener("notebook-chapter-jump", fadeChapter);
   root.addEventListener("pointerleave", resetPointer);
   window.addEventListener("blur", resetPointer);
   document.addEventListener("visibilitychange", () => {
