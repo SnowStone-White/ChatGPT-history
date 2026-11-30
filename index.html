@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#0d1020">
   <title>夜读笔记 · SnowStone</title>
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./effects.css">
 </head>
 <body>
   <a class="skip-link" href="#archive">跳到笔记档案</a>
@@ -29,13 +30,14 @@
           <option value="dark">深色</option>
         </select>
       </label>
-      <a class="manage-link" id="manageLink" href="./manage/">管理笔记 <span aria-hidden="true">↗</span></a>
+      <a class="manage-link" id="manageLink" href="https://github.com/SnowStone-White/ChatGPT-history/tree/main" target="_blank" rel="noopener noreferrer"><span id="manageLabel">GitHub 编辑</span> <span aria-hidden="true">↗</span></a>
     </div>
   </header>
 
   <main class="site-main">
     <section class="hero" aria-labelledby="hero-title">
       <img class="hero-image" src="./assets/night-archive.webp" width="2172" height="724" fetchpriority="high" alt="">
+      <div class="hero-starlight" aria-hidden="true"><span></span><span></span><span></span></div>
       <div class="hero-content">
         <p class="hero-author"><span aria-hidden="true"></span>SNOWSTONE'S NOTEBOOK</p>
         <h1 id="hero-title">夜读笔记<span>。</span></h1>
@@ -116,6 +118,21 @@
     <a href="https://github.com/SnowStone-White/ChatGPT-history" target="_blank" rel="noopener noreferrer"><span id="versionInfo">源代码</span> ↗</a>
   </footer>
 
+  <aside class="corner-tools" aria-label="页面装饰设置">
+    <div class="mascot-dock" id="mascotDock" aria-hidden="true" hidden>
+      <div class="mascot-frame">
+        <img src="./assets/night-mascot.webp" width="560" height="512" alt="" decoding="async">
+        <span class="mascot-eye mascot-eye-left" data-mascot-eye><span class="mascot-pupil" data-mascot-pupil></span></span>
+        <span class="mascot-eye mascot-eye-right" data-mascot-eye><span class="mascot-pupil" data-mascot-pupil></span></span>
+      </div>
+    </div>
+    <div class="corner-controls">
+      <button id="mascotToggle" type="button" aria-pressed="false" aria-controls="mascotDock" title="显示或收起看板娘">看板娘</button>
+      <button id="effectsToggle" type="button" aria-pressed="false" title="开启或关闭页面动效"><span aria-hidden="true">✦</span> 动效</button>
+    </div>
+  </aside>
+
   <script type="module" src="./script.js"></script>
+  <script type="module" src="./effects.js"></script>
 </body>
 </html>
