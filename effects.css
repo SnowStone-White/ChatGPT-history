@@ -77,13 +77,13 @@
   height: 94%;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 32% 23%, #fffaff 0 12%, #edfaff 13%, transparent 17%),
+    radial-gradient(circle at 32% 23%, #fffaff 0 12%, #f7eeff 13%, transparent 17%),
     radial-gradient(circle at 69% 41%, #f8f4ff 0 5%, transparent 9%),
     radial-gradient(circle at 64% 73%, #f0e5ff 0 4%, transparent 8%),
-    radial-gradient(ellipse at 50% 42%, #191739 0 29%, #27224d 30%, transparent 35%),
-    radial-gradient(ellipse at 53% 89%, #b8f5ff 0 17%, #7fa8ff 37%, transparent 66%),
-    linear-gradient(180deg, #272047 7%, #4f52a1 49%, #8372d5 81%, #a8c3ff 98%);
-  box-shadow: inset 0 0 0 .65px #30264f;
+    radial-gradient(ellipse at 50% 42%, #21182f 0 29%, #34244c 30%, transparent 35%),
+    radial-gradient(ellipse at 53% 89%, #c7afe3 0 17%, #9573b7 37%, transparent 66%),
+    linear-gradient(180deg, #34244c 7%, #4c3c6c 49%, #7c54a4 81%, #b59bcf 98%);
+  box-shadow: inset 0 0 0 .65px #34244c;
   transform: translate(-50%, -50%) translate(var(--pupil-x, 0px), var(--pupil-y, 0px));
 }
 

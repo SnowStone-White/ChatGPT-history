@@ -196,7 +196,7 @@ export async function renderNote({ sourcePath, viewPath, markdown, notePages, la
   <link rel="stylesheet" href="${relativeUrl(viewPath, "style.css")}">
   <link rel="stylesheet" href="${relativeUrl(viewPath, "assets/katex/katex.min.css")}">
   <link rel="stylesheet" href="${relativeUrl(viewPath, "article.css")}">
-  <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}?v=mascot-4">
+  <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}?v=mascot-5">
   <script type="module" src="${relativeUrl(viewPath, "reader.js")}"></script>
   <script type="module" src="${relativeUrl(viewPath, "effects.js")}?v=mascot-4"></script>
 </head>
