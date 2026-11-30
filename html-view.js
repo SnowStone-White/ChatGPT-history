@@ -129,7 +129,9 @@ function installFrameNavigation(channel) {
   }, true);
   if (typeof ResizeObserver === "function") new ResizeObserver(refreshGeometry).observe(document.body);
   addEventListener("pointerdown", (event) => {
-    if (event.button === 0 && event.pointerType === "mouse") send("click", { x: event.clientX, y: event.clientY });
+    if (event.button === 0 && event.isPrimary) {
+      send("click", { x: event.clientX, y: event.clientY, pointerType: event.pointerType });
+    }
   }, { passive: true });
   addEventListener("message", (event) => {
     if (event.source !== parent || event.data?.type !== channel) return;
@@ -243,11 +245,12 @@ window.addEventListener("message", (event) => {
       activeOutlineButton = active;
     }
   }
-  if (data.event === "click" && Number.isFinite(data.x) && Number.isFinite(data.y)) {
+  if (data.event === "click" && Number.isFinite(data.x) && Number.isFinite(data.y)
+      && ["mouse", "touch", "pen"].includes(data.pointerType)) {
     const bounds = frame.getBoundingClientRect();
     if (data.x < 0 || data.y < 0 || data.x > bounds.width || data.y > bounds.height) return;
     document.dispatchEvent(new CustomEvent("notebook-frame-click", { detail: {
-      button: 0, pointerType: "mouse", clientX: bounds.left + data.x, clientY: bounds.top + data.y,
+      button: 0, pointerType: data.pointerType, clientX: bounds.left + data.x, clientY: bounds.top + data.y,
     } }));
   }
 });

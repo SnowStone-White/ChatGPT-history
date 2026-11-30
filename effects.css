@@ -187,6 +187,17 @@ body::after {
 }
 .back-to-top span { font-size: 19px; line-height: 1; }
 .back-to-top small { color: var(--effect-muted); font: 650 9px/1.2 var(--mono); }
+@media (max-width: 900px) {
+  .reading-tools button { min-inline-size: 44px; min-block-size: 44px; }
+  .reading-tools .reading-directory { padding-inline: 9px; }
+  .reading-directory[aria-expanded="true"] {
+    border-color: var(--effect-accent);
+    color: var(--effect-text);
+    background: color-mix(in srgb, var(--effect-accent) 18%, var(--effect-surface));
+  }
+  :is(.note-toc nav a, .html-note-toc button) { min-block-size: 40px; padding-block: .55rem; }
+  .outline-resize { block-size: 34px; }
+}
 @media (prefers-reduced-motion: no-preference) {
   :root[data-effects="on"] .back-to-top:not([hidden]) {
     animation: notebook-enter .28s ease-out both;
@@ -231,6 +242,7 @@ body::after {
   width: 9.83%;
   height: 9.42%;
 }
+.mascot-dock:not([data-mascot-ready]) .mascot-eye { visibility: hidden; }
 /* The masks follow the painted eyelids so the iris can sit behind them. */
 .mascot-eye-left {
   left: 35.40%;

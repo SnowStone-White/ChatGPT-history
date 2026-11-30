@@ -6,6 +6,8 @@ const directoryKey = "repo-index-dir-path::SnowStone-White/ChatGPT-history";
 const byId = (id) => document.getElementById(id);
 const collectionLinks = byId("collectionLinks");
 const searchInput = byId("searchInput");
+const clearSearchButton = byId("clearSearch");
+const resultCount = byId("resultCount");
 const sortSelect = byId("sortSelect");
 const typeFilter = byId("typeFilter");
 const breadcrumbBar = byId("breadcrumbBar");
@@ -23,6 +25,7 @@ const noteRows = new WeakMap();
 const resultMarkup = new WeakMap();
 
 searchInput.value = archiveParams.get("q") ?? "";
+clearSearchButton.hidden = !searchInput.value;
 const requestedType = archiveParams.get("type");
 if ([...typeFilter.options].some((option) => option.value === requestedType)) typeFilter.value = requestedType;
 
@@ -251,6 +254,10 @@ function renderLibrary() {
   }
   if (!hasManifest) return;
   const files = filesInView();
+  const filtered = Boolean(searchInput.value.trim()) || typeFilter.value !== "all";
+  resultCount.hidden = !filtered && !currentDirectory;
+  const count = filtered ? `匹配 ${files.length} 份` : `${files.length} 份`;
+  if (resultCount.textContent !== count) resultCount.textContent = count;
   if (activeView === "type") renderTypes(files);
   else renderDirectory(files);
 }
@@ -259,9 +266,16 @@ function scheduleSearch() {
   if (searchFrame) return;
   searchFrame = requestAnimationFrame(() => {
     searchFrame = 0;
+    clearSearchButton.hidden = !searchInput.value;
     updateArchiveUrl();
     renderLibrary();
   });
+}
+
+function clearSearch() {
+  searchInput.value = "";
+  searchInput.focus({ preventScroll: true });
+  scheduleSearch();
 }
 
 function switchLibrary() {
@@ -353,6 +367,12 @@ searchInput.addEventListener("input", (event) => {
   if (!event.isComposing) scheduleSearch();
 });
 searchInput.addEventListener("compositionend", scheduleSearch);
+searchInput.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || event.isComposing || !searchInput.value) return;
+  event.preventDefault();
+  clearSearch();
+});
+clearSearchButton.addEventListener("click", clearSearch);
 typeFilter.addEventListener("change", () => {
   updateArchiveUrl();
   switchLibrary();

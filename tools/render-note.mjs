@@ -225,7 +225,7 @@ function renderToc(headings) {
 
   return `
     <aside class="note-toc">
-      <details data-reader-toc open>
+      <details id="readerContents" data-reader-toc open>
         <summary><span class="note-toc-mark" aria-hidden="true">≡</span> 文章目录</summary>
         <nav aria-label="文章目录">${renderList(top.children)}</nav>
       </details>
@@ -265,12 +265,12 @@ export async function renderNote({ sourcePath, viewPath, markdown, notePages, la
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(file.data.title)} · 夜读笔记</title>
-  <link rel="stylesheet" href="${relativeUrl(viewPath, "style.css")}?v=guide-1">
+  <link rel="stylesheet" href="${relativeUrl(viewPath, "style.css")}?v=reading-polish">
   <link rel="stylesheet" href="${relativeUrl(viewPath, "assets/katex/katex.min.css")}">
   <link rel="stylesheet" href="${relativeUrl(viewPath, "article.css")}?v=site-performance">
-  <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}?v=site-performance">
+  <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}?v=reading-polish">
   <script type="module" src="${relativeUrl(viewPath, "reader.js")}?v=site-performance"></script>
-  <script type="module" src="${relativeUrl(viewPath, "effects.js")}?v=site-performance"></script>
+  <script type="module" src="${relativeUrl(viewPath, "effects.js")}?v=reading-polish"></script>
 </head>
 <body class="article-page">
   <a class="skip-link" href="#note-reader-body">跳到正文</a>
