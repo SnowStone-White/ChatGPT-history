@@ -253,8 +253,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   background: var(--surface-deep);
   color: var(--text);
 }
-.search-box { display: flex; gap: 10px; padding: 0 11px; align-items: center; }
+.search-box { display: flex; padding: 0 6px 0 11px; align-items: center; }
 .search-box:focus-within { border-color: var(--accent); }
+.search-field { display: flex; flex: 1; min-inline-size: 0; align-items: center; gap: 10px; }
 .search-icon {
   position: relative;
   flex: 0 0 11px;
@@ -286,6 +287,21 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 .search-box input:focus-visible { outline: 0; }
 .search-box input::placeholder { color: var(--fine); }
+.search-box input::-webkit-search-cancel-button { display: none; }
+.search-clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: 600 20px/1 var(--sans);
+}
+.search-clear:is(:hover, :focus-visible) { background: var(--accent-wash); color: var(--accent-text); }
 .toolbar select { padding: 4px 21px 4px 9px; max-width: 169px; font-size: 12px; }
 .library-heading {
   display: flex;
@@ -296,7 +312,18 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   padding-bottom: 10px;
   border-bottom: 1px solid var(--line);
 }
+.library-location { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; min-width: 0; }
 .location { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; color: var(--muted); min-width: 0; font-size: 12px; }
+.result-count {
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--accent-wash);
+  color: var(--accent-text);
+  font-size: 11px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
 .location [aria-current] { color: var(--text); font-weight: 720; overflow-wrap: anywhere; }
 .crumb-button {
   border: 0;
@@ -452,6 +479,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .library { padding: 10px 10px 5px; }
   .toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .search-box { grid-column: 1 / -1; }
+  .search-clear { inline-size: 36px; block-size: 36px; }
   .toolbar select { max-width: none; width: 100%; }
   .note-link { gap: 8px; }
   .note-icon { width: 30px; height: 32px; }

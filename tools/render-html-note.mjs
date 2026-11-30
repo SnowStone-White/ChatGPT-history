@@ -31,12 +31,12 @@ export function renderHtmlNote({ sourcePath, viewPath, originalHtml }) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${title} · 夜读笔记</title>
-  <link rel="stylesheet" href="${url("style.css")}?v=guide-1">
+  <link rel="stylesheet" href="${url("style.css")}?v=reading-polish">
   <link rel="stylesheet" href="${url("html-view.css")}?v=site-performance" data-html-note-styles>
   <link rel="stylesheet" href="${url("assets/katex/katex.min.css")}">
-  <link rel="stylesheet" href="${url("effects.css")}?v=site-performance">
-  <script type="module" src="${url("html-view.js")}?v=site-performance"></script>
-  <script type="module" src="${url("effects.js")}?v=site-performance"></script>
+  <link rel="stylesheet" href="${url("effects.css")}?v=reading-polish">
+  <script type="module" src="${url("html-view.js")}?v=reading-polish"></script>
+  <script type="module" src="${url("effects.js")}?v=reading-polish"></script>
 </head>
 <body class="html-note-reader">
   <a class="skip-link" href="#htmlNoteTitle">跳到笔记</a>
@@ -69,7 +69,7 @@ export function renderHtmlNote({ sourcePath, viewPath, originalHtml }) {
       <a class="html-note-original" id="htmlNoteOriginal" href="${original}" target="_blank" rel="noopener noreferrer">打开原页 <span aria-hidden="true">↗</span></a>
     </div>
     <div class="html-note-layout">
-      <details class="html-note-toc" data-html-toc hidden>
+      <details class="html-note-toc" id="readerContents" data-html-toc hidden>
         <summary>文章目录</summary>
         <ol aria-label="章节"></ol>
       </details>

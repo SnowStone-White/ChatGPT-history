@@ -6,9 +6,9 @@
   <meta name="description" content="一间整理论文摘记、公式推导与公开技术对话的个人笔记室">
   <meta name="theme-color" content="#0d1020">
   <title>夜读笔记 · 个人笔记室</title>
-  <link rel="stylesheet" href="./style.css?v=guide-1">
+  <link rel="stylesheet" href="./style.css?v=reading-polish">
   <link rel="stylesheet" href="./home.css?v=guide-1">
-  <link rel="stylesheet" href="./effects.css?v=site-performance">
+  <link rel="stylesheet" href="./effects.css?v=reading-polish">
 </head>
 <body class="home-page">
   <a class="skip-link" href="#homeMain">跳到主页内容</a>
@@ -49,6 +49,25 @@
       </div>
     </section>
 
+    <p class="home-status" id="homeStatus" role="status">正在读取笔记目录…</p>
+    <div class="home-shelves">
+      <section class="home-latest" id="latest" aria-labelledby="latest-title">
+        <div class="home-section-heading">
+          <h2 id="latest-title"><span aria-hidden="true">✦</span> 最近整理</h2>
+          <a class="home-section-link" href="./archive.html?dir=">查看全部 <span aria-hidden="true">→</span></a>
+        </div>
+        <ol class="home-notes" id="recentNotes"></ol>
+      </section>
+
+      <section class="home-collections" id="collections" aria-labelledby="collections-title">
+        <div class="home-section-heading">
+          <h2 id="collections-title">按分类浏览</h2>
+          <p id="collectionSummary" hidden></p>
+        </div>
+        <ul class="home-collection-list" id="homeCollections"></ul>
+      </section>
+    </div>
+
     <div class="home-guide">
       <section class="home-intro" id="about" aria-labelledby="about-title">
         <h2 id="about-title">关于这间笔记室</h2>
@@ -84,24 +103,6 @@
       </nav>
     </div>
 
-    <p class="home-status" id="homeStatus" role="status">正在读取笔记目录…</p>
-    <div class="home-shelves">
-      <section class="home-latest" id="latest" aria-labelledby="latest-title">
-        <div class="home-section-heading">
-          <h2 id="latest-title"><span aria-hidden="true">✦</span> 最近整理</h2>
-          <a class="home-section-link" href="./archive.html?dir=">查看全部 <span aria-hidden="true">→</span></a>
-        </div>
-        <ol class="home-notes" id="recentNotes"></ol>
-      </section>
-
-      <section class="home-collections" id="collections" aria-labelledby="collections-title">
-        <div class="home-section-heading">
-          <h2 id="collections-title">按分类浏览</h2>
-          <p id="collectionSummary" hidden></p>
-        </div>
-        <ul class="home-collection-list" id="homeCollections"></ul>
-      </section>
-    </div>
   </main>
 
   <footer class="site-footer">
@@ -124,6 +125,6 @@
   </aside>
 
   <script type="module" src="./home.js?v=site-performance"></script>
-  <script type="module" src="./effects.js?v=site-performance"></script>
+  <script type="module" src="./effects.js?v=reading-polish"></script>
 </body>
 </html>

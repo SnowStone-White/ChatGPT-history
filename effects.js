@@ -133,12 +133,22 @@ export function installNotebookEffects() {
   const heroImage = hero?.querySelector(".hero-image");
   const dock = document.getElementById("mascotDock");
   const mascotFrame = dock?.querySelector(".mascot-frame");
+  const mascotImage = mascotFrame?.querySelector("img");
   const effectsToggle = document.getElementById("effectsToggle");
   const mascotToggle = document.getElementById("mascotToggle");
   const eyes = Array.from(dock?.querySelectorAll("[data-mascot-pupil]") || [], (pupil) => ({
     pupil,
     eye: pupil.closest("[data-mascot-eye]"),
   })).filter(({ eye }) => eye);
+  if (mascotImage) {
+    const showEyes = () => {
+      const ready = () => { if (mascotImage.naturalWidth) dock.dataset.mascotReady = ""; };
+      if (typeof mascotImage.decode === "function") mascotImage.decode().then(ready, ready);
+      else ready();
+    };
+    if (mascotImage.complete && mascotImage.naturalWidth) showEyes();
+    else mascotImage.addEventListener("load", showEyes, { once: true });
+  }
   const finePointer = window.matchMedia("(any-hover: hover) and (any-pointer: fine)");
   const compactLayout = window.matchMedia("(max-width: 44rem)");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -154,6 +164,7 @@ export function installNotebookEffects() {
   navigation.className = "reading-tools";
   const directoryButton = document.createElement("button");
   directoryButton.type = "button";
+  directoryButton.className = "reading-directory";
   directoryButton.textContent = "目录";
   directoryButton.hidden = true;
   const topButton = document.createElement("button");
@@ -203,17 +214,33 @@ export function installNotebookEffects() {
   }
 
   function updateDirectoryState() {
-    directoryButton.setAttribute("aria-expanded", String(resizableOutline.open));
+    const open = resizableOutline.open && !resizableOutline.hidden;
+    directoryButton.setAttribute("aria-expanded", String(open));
+    const label = compactOutline.matches && open ? "收起目录" : "目录";
+    if (directoryButton.textContent !== label) directoryButton.textContent = label;
+  }
+
+  function dismissCompactOutline() {
+    if (!compactOutline.matches || !resizableOutline.open) return false;
+    resizableOutline.open = false;
+    return true;
   }
 
   if (resizableOutline) {
+    directoryButton.setAttribute("aria-controls", resizableOutline.id);
     updateDirectoryState();
     resizableOutline.addEventListener("toggle", updateDirectoryState);
-    resizableOutline.addEventListener("keydown", event => {
-      if (event.key !== "Escape" || !compactOutline.matches) return;
-      resizableOutline.open = false;
+    compactOutline.addEventListener("change", updateDirectoryState);
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || !dismissCompactOutline()) return;
+      event.preventDefault();
       directoryButton.focus({ preventScroll: true });
     });
+    document.addEventListener("pointerdown", event => {
+      if (event.button !== 0 || !compactOutline.matches || !resizableOutline.open) return;
+      if (!resizableOutline.contains(event.target) && !directoryButton.contains(event.target)) dismissCompactOutline();
+    }, { passive: true });
+    document.addEventListener("notebook-frame-click", dismissCompactOutline);
   }
 
   directoryButton.addEventListener("click", () => {
@@ -351,7 +378,8 @@ export function installNotebookEffects() {
   function paintPointer() {
     frame = 0;
     if (!pointer) return;
-    const mascotBox = mascotFrame && eyes.length && !dock.hidden ? mascotFrame.getBoundingClientRect() : null;
+    const mascotBox = mascotFrame && eyes.length && !dock.hidden && dock.hasAttribute("data-mascot-ready")
+      ? mascotFrame.getBoundingClientRect() : null;
     if (mascotBox && (!eyeGeometry
         || Math.abs(eyeGeometry.width - mascotBox.width) > .1 || Math.abs(eyeGeometry.height - mascotBox.height) > .1)) {
       eyeGeometry = {
@@ -379,7 +407,7 @@ export function installNotebookEffects() {
 
   function trackPointer(event) {
     if (!enabled || !finePointer.matches || event.pointerType !== "mouse") return;
-    if (!heroImage && (!mascotFrame || dock.hidden)) return;
+    if (!heroImage && (!mascotFrame || dock.hidden || !dock.hasAttribute("data-mascot-ready"))) return;
     pointer = { x: event.clientX, y: event.clientY };
     if (!frame) frame = requestAnimationFrame(paintPointer);
   }
