@@ -80,6 +80,21 @@
   color: var(--muted);
   line-height: 1.8;
 }
+.home-intro h3 {
+  margin: 0;
+  color: var(--accent-text);
+  font-size: 14px;
+}
+.home-steps {
+  max-width: 34em;
+  margin: 7px 0 16px;
+  padding-inline-start: 1.45em;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.home-steps li + li { margin-top: 5px; }
+.home-steps li::marker, .home-steps strong { color: var(--accent-text); }
 .home-intro .home-section-link { align-self: start; color: var(--accent-text); }
 .home-intro .home-section-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .home-reading { background: var(--surface-deep); }

@@ -267,9 +267,9 @@ export async function renderNote({ sourcePath, viewPath, markdown, notePages, la
   <title>${escapeHtml(file.data.title)} · 夜读笔记</title>
   <link rel="stylesheet" href="${relativeUrl(viewPath, "style.css")}?v=reading-polish">
   <link rel="stylesheet" href="${relativeUrl(viewPath, "assets/katex/katex.min.css")}">
-  <link rel="stylesheet" href="${relativeUrl(viewPath, "article.css")}?v=site-performance">
+  <link rel="stylesheet" href="${relativeUrl(viewPath, "article.css")}?v=chapter-history">
   <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}?v=reading-polish">
-  <script type="module" src="${relativeUrl(viewPath, "reader.js")}?v=site-performance"></script>
+  <script type="module" src="${relativeUrl(viewPath, "reader.js")}?v=chapter-history"></script>
   <script type="module" src="${relativeUrl(viewPath, "effects.js")}?v=reading-polish"></script>
 </head>
 <body class="article-page">

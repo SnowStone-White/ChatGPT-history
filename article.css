@@ -219,7 +219,7 @@
 .article-content h4 { font-size: 1.02em; }
 .article-content h5,
 .article-content h6 { color: var(--muted); font-size: .93em; }
-.article-content :is(h1, h2, h3, h4, h5, h6):target { border-radius: .25rem; color: var(--accent-text); }
+.article-content [data-reader-target] { border-radius: .25rem; color: var(--accent-text); }
 .article-content :is(p, ul, ol, blockquote, pre, .note-table) { margin-block: 1.05em; }
 .article-content :is(ul, ol) { padding-inline-start: 1.65rem; }
 .article-content li + li { margin-block-start: .26rem; }

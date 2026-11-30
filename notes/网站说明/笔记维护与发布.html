@@ -5,20 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="夜读笔记的文件目录、本地预览命令和 GitHub Pages 自动发布流程。">
   <title>笔记维护与发布 · 夜读笔记</title>
-  <link rel="stylesheet" href="../style.css?v=reading-polish">
-  <link rel="stylesheet" href="../effects.css?v=reading-polish">
-  <link rel="stylesheet" href="./docs.css">
+  <link rel="stylesheet" href="../../style.css?v=reading-polish">
+  <link rel="stylesheet" href="../../effects.css?v=reading-polish">
+  <link rel="stylesheet" href="../../assets/site-guide.css">
 </head>
 <body class="docs-page article-page">
   <a class="skip-link" href="#docsMain">跳到说明正文</a>
   <header class="site-header docs-site-header">
-    <a class="brand" href="../" aria-label="夜读笔记首页">
+    <a class="brand" href="../../" aria-label="夜读笔记首页">
       <span class="brand-mark" aria-hidden="true">✦</span><span>夜读笔记</span>
     </a>
     <nav class="site-nav" aria-label="主导航">
-      <a href="../">首页</a>
-      <a href="../archive.html?dir=">档案</a>
-      <a href="./" aria-current="true">网站说明</a>
+      <a href="../../">首页</a>
+      <a href="../../archive.html?dir=">档案</a>
+      <a href="../../archive.html?dir=%E7%BD%91%E7%AB%99%E8%AF%B4%E6%98%8E">网站说明</a>
     </nav>
     <div class="header-tools">
       <label class="theme-control">
@@ -36,12 +36,12 @@
       <p>用 GitHub 提交笔记、附件和说明源码。合并后由工作流生成阅读页、更新档案，并发布到网站。</p>
     </header>
     <div class="docs-layout">
-      <nav class="docs-menu" aria-label="说明目录">
+      <nav class="docs-menu" aria-label="网站说明分类中的笔记">
         <ul>
-          <li><a href="./">网站导览</a></li>
-          <li><a href="./design.html">页面与交互设计</a></li>
-          <li><a href="./architecture.html">技术栈与数据流</a></li>
-          <li><a href="./publishing.html" aria-current="page">笔记维护与发布</a></li>
+          <li><a href="./网站概览.html">网站概览</a></li>
+          <li><a href="./界面与交互设计.html">界面与交互设计</a></li>
+          <li><a href="./技术架构与性能.html">技术架构与性能</a></li>
+          <li><a href="./笔记维护与发布.html" aria-current="page">笔记维护与发布</a></li>
         </ul>
       </nav>
       <article class="docs-content" aria-label="笔记维护与发布正文">
@@ -76,7 +76,7 @@
           <pre tabindex="0" aria-label="本地预览命令"><code>npm ci
 npm run build
 python -m http.server --directory dist 8000</code></pre>
-          <p>浏览器打开 <code>http://localhost:8000/</code> 查看首页，打开 <code>/docs/</code> 查看这些说明。维护说明时直接修改 <code>docs/</code> 下的 HTML 和样式。新增说明页时，在 <code>tools/build-site.mjs</code> 的前端文件清单里添加对应路径。</p>
+          <p>浏览器打开 <code>http://localhost:8000/</code> 查看首页，从「档案 → 网站说明」打开这些笔记。维护内容时修改 <code>notes/网站说明/</code> 中的 HTML，通用样式位于 <code>assets/site-guide.css</code>。新建 HTML 笔记时，直接把文件加入对应分类即可。</p>
         </section>
         <section aria-labelledby="admin">
           <h2 id="admin">可选的站内管理</h2>
@@ -91,12 +91,12 @@ python -m http.server --directory dist 8000</code></pre>
 
   <footer class="site-footer">
     <span>✦ <span>夜读笔记</span></span>
-    <a href="https://github.com/SnowStone-White/ChatGPT-history/tree/main/docs">查看说明页源码 <span aria-hidden="true">↗</span></a>
+    <a href="https://github.com/SnowStone-White/ChatGPT-history/tree/main/notes/%E7%BD%91%E7%AB%99%E8%AF%B4%E6%98%8E">查看说明页源码 <span aria-hidden="true">↗</span></a>
   </footer>
   <script type="module">
-    import { initializeTheme } from "../theme.js";
+    import { initializeTheme } from "../../theme.js";
     initializeTheme();
   </script>
-  <script type="module" src="../effects.js?v=reading-polish"></script>
+  <script type="module" src="../../effects.js?v=reading-polish"></script>
 </body>
 </html>

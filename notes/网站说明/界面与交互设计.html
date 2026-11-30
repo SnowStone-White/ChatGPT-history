@@ -4,21 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="夜读笔记的首页、档案、阅读页、主题和交互动效设计。">
-  <title>页面与交互设计 · 夜读笔记</title>
-  <link rel="stylesheet" href="../style.css?v=reading-polish">
-  <link rel="stylesheet" href="../effects.css?v=reading-polish">
-  <link rel="stylesheet" href="./docs.css">
+  <title>界面与交互设计 · 夜读笔记</title>
+  <link rel="stylesheet" href="../../style.css?v=reading-polish">
+  <link rel="stylesheet" href="../../effects.css?v=reading-polish">
+  <link rel="stylesheet" href="../../assets/site-guide.css">
 </head>
 <body class="docs-page article-page">
   <a class="skip-link" href="#docsMain">跳到说明正文</a>
   <header class="site-header docs-site-header">
-    <a class="brand" href="../" aria-label="夜读笔记首页">
+    <a class="brand" href="../../" aria-label="夜读笔记首页">
       <span class="brand-mark" aria-hidden="true">✦</span><span>夜读笔记</span>
     </a>
     <nav class="site-nav" aria-label="主导航">
-      <a href="../">首页</a>
-      <a href="../archive.html?dir=">档案</a>
-      <a href="./" aria-current="true">网站说明</a>
+      <a href="../../">首页</a>
+      <a href="../../archive.html?dir=">档案</a>
+      <a href="../../archive.html?dir=%E7%BD%91%E7%AB%99%E8%AF%B4%E6%98%8E">网站说明</a>
     </nav>
     <div class="header-tools">
       <label class="theme-control">
@@ -32,19 +32,19 @@
 
   <main class="site-main docs-main" id="docsMain" tabindex="-1">
     <header class="docs-hero">
-      <h1>页面与交互设计</h1>
+      <h1>界面与交互设计</h1>
       <p>用深紫星空和夜读插图建立辨识度，再用独立的阅读面板、清楚的目录层级和简短动效支持实际阅读。</p>
     </header>
     <div class="docs-layout">
-      <nav class="docs-menu" aria-label="说明目录">
+      <nav class="docs-menu" aria-label="网站说明分类中的笔记">
         <ul>
-          <li><a href="./">网站导览</a></li>
-          <li><a href="./design.html" aria-current="page">页面与交互设计</a></li>
-          <li><a href="./architecture.html">技术栈与数据流</a></li>
-          <li><a href="./publishing.html">笔记维护与发布</a></li>
+          <li><a href="./网站概览.html">网站概览</a></li>
+          <li><a href="./界面与交互设计.html" aria-current="page">界面与交互设计</a></li>
+          <li><a href="./技术架构与性能.html">技术架构与性能</a></li>
+          <li><a href="./笔记维护与发布.html">笔记维护与发布</a></li>
         </ul>
       </nav>
-      <article class="docs-content" aria-label="页面与交互设计正文">
+      <article class="docs-content" aria-label="界面与交互设计正文">
         <section aria-labelledby="browse">
           <h2 id="browse">首页和档案</h2>
           <dl class="docs-stack">
@@ -73,7 +73,7 @@
           <p>首页与档案的右下角提供看板娘和动效开关。首页横幅有随指针位移的视差，看板娘的眼睛跟随光标，鼠标点击时会出现星粒。支持的动画遵循系统「减少动态效果」偏好。</p>
           <p>星点图层主要改变位移和透明度。章节高亮集中在标题区域，长笔记的正文分段布局，滚动时优先读取当前分段的位置。</p>
           <ul class="docs-source-links">
-            <li><a href="./architecture.html#rendering">查看阅读页的技术实现</a></li>
+            <li><a href="./技术架构与性能.html#rendering">查看阅读页的技术实现</a></li>
             <li><a href="https://github.com/SnowStone-White/ChatGPT-history/blob/main/effects.css">查看动效样式</a></li>
           </ul>
         </section>
@@ -83,12 +83,12 @@
 
   <footer class="site-footer">
     <span>✦ <span>夜读笔记</span></span>
-    <a href="../archive.html?dir=">浏览档案 <span aria-hidden="true">→</span></a>
+    <a href="../../archive.html?dir=">浏览档案 <span aria-hidden="true">→</span></a>
   </footer>
   <script type="module">
-    import { initializeTheme } from "../theme.js";
+    import { initializeTheme } from "../../theme.js";
     initializeTheme();
   </script>
-  <script type="module" src="../effects.js?v=reading-polish"></script>
+  <script type="module" src="../../effects.js?v=reading-polish"></script>
 </body>
 </html>

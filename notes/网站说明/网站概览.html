@@ -4,21 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="了解夜读笔记收录的内容，以及怎样用档案和文章目录找到需要的笔记。">
-  <title>网站导览 · 夜读笔记</title>
-  <link rel="stylesheet" href="../style.css?v=reading-polish">
-  <link rel="stylesheet" href="../effects.css?v=reading-polish">
-  <link rel="stylesheet" href="./docs.css">
+  <title>网站概览 · 夜读笔记</title>
+  <link rel="stylesheet" href="../../style.css?v=reading-polish">
+  <link rel="stylesheet" href="../../effects.css?v=reading-polish">
+  <link rel="stylesheet" href="../../assets/site-guide.css">
 </head>
 <body class="docs-page article-page">
   <a class="skip-link" href="#docsMain">跳到说明正文</a>
   <header class="site-header docs-site-header">
-    <a class="brand" href="../" aria-label="夜读笔记首页">
+    <a class="brand" href="../../" aria-label="夜读笔记首页">
       <span class="brand-mark" aria-hidden="true">✦</span><span>夜读笔记</span>
     </a>
     <nav class="site-nav" aria-label="主导航">
-      <a href="../">首页</a>
-      <a href="../archive.html?dir=">档案</a>
-      <a href="./" aria-current="page">网站说明</a>
+      <a href="../../">首页</a>
+      <a href="../../archive.html?dir=">档案</a>
+      <a href="../../archive.html?dir=%E7%BD%91%E7%AB%99%E8%AF%B4%E6%98%8E">网站说明</a>
     </nav>
     <div class="header-tools">
       <label class="theme-control">
@@ -32,44 +32,44 @@
 
   <main class="site-main docs-main" id="docsMain" tabindex="-1">
     <header class="docs-hero docs-hero--overview">
-      <h1>夜读笔记网站说明</h1>
+      <h1>网站概览</h1>
       <p>这里收录公开的论文摘记、公式推导与技术对话。可以从最近整理开始，也可以按分类查找，直接跳到需要的章节。</p>
     </header>
     <div class="docs-layout">
-      <nav class="docs-menu" aria-label="说明目录">
+      <nav class="docs-menu" aria-label="网站说明分类中的笔记">
         <ul>
-          <li><a href="./" aria-current="page">网站导览</a></li>
-          <li><a href="./design.html">页面与交互设计</a></li>
-          <li><a href="./architecture.html">技术栈与数据流</a></li>
-          <li><a href="./publishing.html">笔记维护与发布</a></li>
+          <li><a href="./网站概览.html" aria-current="page">网站概览</a></li>
+          <li><a href="./界面与交互设计.html">界面与交互设计</a></li>
+          <li><a href="./技术架构与性能.html">技术架构与性能</a></li>
+          <li><a href="./笔记维护与发布.html">笔记维护与发布</a></li>
         </ul>
       </nav>
-      <article class="docs-content" aria-label="网站导览正文">
+      <article class="docs-content" aria-label="网站概览正文">
         <section aria-labelledby="start">
           <h2 id="start">从哪里开始</h2>
           <ul class="docs-entry-list">
             <li>
-              <a class="docs-entry" href="../#latest">
+              <a class="docs-entry" href="../../#latest">
                 <strong>最近整理</strong>
                 <span>回到首页查看近期更新，或从分类入口进入档案。</span>
               </a>
             </li>
             <li>
-              <a class="docs-entry" href="../archive.html?dir=">
+              <a class="docs-entry" href="../../archive.html?dir=">
                 <strong>全部档案</strong>
                 <span>按分类、名称、路径或类型定位笔记与附件。</span>
               </a>
             </li>
             <li>
-              <a class="docs-entry" href="../read/PT%E8%AF%81%E6%98%8E.md.html">
+              <a class="docs-entry" href="../../read/PT%E8%AF%81%E6%98%8E.md.html">
                 <strong>Markdown 阅读示例</strong>
                 <span>查看公式排版、分层目录和章节跳转。</span>
               </a>
             </li>
             <li>
-              <a class="docs-entry" href="../archive.html?dir=&amp;type=html">
-                <strong>HTML 对话存档</strong>
-                <span>在站内浏览整理后的网页，也可打开原页。</span>
+              <a class="docs-entry" href="../../archive.html?dir=&amp;type=html">
+                <strong>HTML 笔记</strong>
+                <span>查看网站说明和整理后的对话网页。</span>
               </a>
             </li>
           </ul>
@@ -86,9 +86,9 @@
           <h2 id="further">了解网站的实现</h2>
           <p>设计页解释各页面的布局与动效，技术页跟踪一次更新怎样到达浏览器。维护页列出目录写法、本地预览和发布检查。</p>
           <ul class="docs-source-links">
-            <li><a href="./design.html">看页面与交互设计</a></li>
-            <li><a href="./architecture.html">看技术栈与数据流</a></li>
-            <li><a href="./publishing.html">看维护与发布</a></li>
+            <li><a href="./界面与交互设计.html">看界面与交互设计</a></li>
+            <li><a href="./技术架构与性能.html">看技术架构与性能</a></li>
+            <li><a href="./笔记维护与发布.html">看维护与发布</a></li>
           </ul>
         </section>
       </article>
@@ -100,9 +100,9 @@
     <a href="https://github.com/SnowStone-White/ChatGPT-history">查看代码仓库 <span aria-hidden="true">↗</span></a>
   </footer>
   <script type="module">
-    import { initializeTheme } from "../theme.js";
+    import { initializeTheme } from "../../theme.js";
     initializeTheme();
   </script>
-  <script type="module" src="../effects.js?v=reading-polish"></script>
+  <script type="module" src="../../effects.js?v=reading-polish"></script>
 </body>
 </html>

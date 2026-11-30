@@ -4,21 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="夜读笔记的技术栈、静态构建、Markdown 与 HTML 阅读页实现，以及 GitHub Pages 和 Firebase 的分工。">
-  <title>技术栈与数据流 · 夜读笔记</title>
-  <link rel="stylesheet" href="../style.css?v=reading-polish">
-  <link rel="stylesheet" href="../effects.css?v=reading-polish">
-  <link rel="stylesheet" href="./docs.css">
+  <title>技术架构与性能 · 夜读笔记</title>
+  <link rel="stylesheet" href="../../style.css?v=reading-polish">
+  <link rel="stylesheet" href="../../effects.css?v=reading-polish">
+  <link rel="stylesheet" href="../../assets/site-guide.css">
 </head>
 <body class="docs-page article-page">
   <a class="skip-link" href="#docsMain">跳到说明正文</a>
   <header class="site-header docs-site-header">
-    <a class="brand" href="../" aria-label="夜读笔记首页">
+    <a class="brand" href="../../" aria-label="夜读笔记首页">
       <span class="brand-mark" aria-hidden="true">✦</span><span>夜读笔记</span>
     </a>
     <nav class="site-nav" aria-label="主导航">
-      <a href="../">首页</a>
-      <a href="../archive.html?dir=">档案</a>
-      <a href="./" aria-current="true">网站说明</a>
+      <a href="../../">首页</a>
+      <a href="../../archive.html?dir=">档案</a>
+      <a href="../../archive.html?dir=%E7%BD%91%E7%AB%99%E8%AF%B4%E6%98%8E">网站说明</a>
     </nav>
     <div class="header-tools">
       <label class="theme-control">
@@ -32,19 +32,19 @@
 
   <main class="site-main docs-main" id="docsMain" tabindex="-1">
     <header class="docs-hero">
-      <h1>技术栈与数据流</h1>
+      <h1>技术架构与性能</h1>
       <p>GitHub 保存笔记源码，GitHub Pages 提供已构建的页面和文件清单，Firebase Realtime Database 通知浏览器有新版本可读。</p>
     </header>
     <div class="docs-layout">
-      <nav class="docs-menu" aria-label="说明目录">
+      <nav class="docs-menu" aria-label="网站说明分类中的笔记">
         <ul>
-          <li><a href="./">网站导览</a></li>
-          <li><a href="./design.html">页面与交互设计</a></li>
-          <li><a href="./architecture.html" aria-current="page">技术栈与数据流</a></li>
-          <li><a href="./publishing.html">笔记维护与发布</a></li>
+          <li><a href="./网站概览.html">网站概览</a></li>
+          <li><a href="./界面与交互设计.html">界面与交互设计</a></li>
+          <li><a href="./技术架构与性能.html" aria-current="page">技术架构与性能</a></li>
+          <li><a href="./笔记维护与发布.html">笔记维护与发布</a></li>
         </ul>
       </nav>
-      <article class="docs-content" aria-label="技术栈与数据流正文">
+      <article class="docs-content" aria-label="技术架构与性能正文">
         <section aria-labelledby="stack">
           <h2 id="stack">技术栈</h2>
           <dl class="docs-stack">
@@ -73,7 +73,7 @@
           <h3>Markdown 预渲染</h3>
           <p>构建阶段处理标题、锚点、相对链接、表格和公式，再输出 <code>read/</code> 下的静态 HTML。标题与目录共享构建结果。长文在浏览器里分段布局，公式密集时使用更紧凑的 MathML。</p>
           <h3>HTML 原页与阅读外壳</h3>
-          <p>构建保留原始 HTML，并生成 <code>view/</code> 下的阅读外壳。正文在带 <code>sandbox</code> 的 iframe 中显示。兼容的对话模板通过 <code>postMessage</code> 交换主题和章节状态，外壳负责目录和返回顶部等交互。</p>
+          <p>构建保留原始 HTML，并生成 <code>view/</code> 下的阅读外壳。正文在带 <code>sandbox</code> 的 iframe 中显示。兼容的对话模板通过 <code>postMessage</code> 交换主题和章节状态，外壳负责目录和返回顶部等交互。「网站说明」里的四页 HTML 直接使用站点样式和脚本，档案链接直接打开这些页面。</p>
           <ul class="docs-source-links">
             <li><a href="https://github.com/SnowStone-White/ChatGPT-history/blob/main/tools/render-note.mjs">查看 Markdown 渲染器</a></li>
             <li><a href="https://github.com/SnowStone-White/ChatGPT-history/blob/main/html-view.js">查看 HTML 阅读逻辑</a></li>
@@ -85,12 +85,12 @@
 
   <footer class="site-footer">
     <span>✦ <span>夜读笔记</span></span>
-    <a href="./publishing.html">去看维护与发布 <span aria-hidden="true">→</span></a>
+    <a href="./笔记维护与发布.html">去看维护与发布 <span aria-hidden="true">→</span></a>
   </footer>
   <script type="module">
-    import { initializeTheme } from "../theme.js";
+    import { initializeTheme } from "../../theme.js";
     initializeTheme();
   </script>
-  <script type="module" src="../effects.js?v=reading-polish"></script>
+  <script type="module" src="../../effects.js?v=reading-polish"></script>
 </body>
 </html>
