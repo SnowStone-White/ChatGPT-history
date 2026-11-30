@@ -9,6 +9,11 @@ export const observeSignIn = (callback) => onAuthStateChanged(auth, callback);
 export const signIn = (email, password) => signInWithEmailAndPassword(auth, email, password);
 export const signOutOwner = () => signOut(auth);
 
+export async function hasSignedInUser() {
+  await auth.authStateReady();
+  return Boolean(auth.currentUser);
+}
+
 export class PrivateAccessDenied extends Error {}
 
 async function read(path) {

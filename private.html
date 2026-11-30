@@ -11,15 +11,15 @@
   <link rel="stylesheet" href="./effects.css?v=reading-polish">
   <link rel="stylesheet" href="./assets/katex/katex.min.css">
   <link rel="stylesheet" href="./article.css?v=chapter-history">
-  <link rel="stylesheet" href="./private.css?v=owner-access">
-  <script type="module" src="./private.js?v=owner-access"></script>
+  <link rel="stylesheet" href="./private.css?v=owner-status">
+  <script type="module" src="./private.js?v=owner-status"></script>
   <script type="module" src="./effects.js?v=reading-polish"></script>
 </head>
 <body class="article-page private-page">
   <div class="note-progress" data-reading-progress aria-hidden="true"></div>
   <div class="chapter-fade" aria-hidden="true"></div>
   <div class="chapter-landing" aria-hidden="true"></div>
-  <header class="site-header article-nav">
+  <header class="site-header article-nav private-header">
     <a class="brand" href="./" aria-label="夜读笔记首页"><span class="brand-mark" aria-hidden="true">✦</span><span>夜读笔记</span></a>
     <nav class="site-nav" aria-label="主导航">
       <a href="./">首页</a>
@@ -31,6 +31,10 @@
           <option value="auto">自动</option><option value="light">浅色</option><option value="dark" selected>深色</option>
         </select>
       </label>
+      <div class="owner-tools">
+        <span class="owner-status" data-owner-status="checking" role="status">校验中</span>
+        <button class="owner-button owner-button--exit" id="privateLogout" type="button" data-owner-logout hidden>退出登录</button>
+      </div>
     </div>
   </header>
   <main class="site-main note-reader">
@@ -43,7 +47,6 @@
         <label>密码 <input name="password" type="password" autocomplete="current-password" required></label>
         <button class="owner-button" type="submit">登录</button>
       </form>
-      <button class="text-button" id="privateLogout" type="button" hidden>退出登录</button>
     </section>
     <section id="privateContent" aria-label="保密笔记" hidden></section>
   </main>
