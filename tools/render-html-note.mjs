@@ -33,7 +33,7 @@ export function renderHtmlNote({ sourcePath, viewPath, originalHtml }) {
   <title>${title} · 夜读笔记</title>
   <link rel="stylesheet" href="${url("style.css")}">
   <link rel="stylesheet" href="${url("html-view.css")}?v=reading-1">
-  <link rel="stylesheet" href="${url("effects.css")}?v=reading-1">
+  <link rel="stylesheet" href="${url("effects.css")}?v=violet-sky">
   <script type="module" src="${url("html-view.js")}?v=reading-1"></script>
   <script type="module" src="${url("effects.js")}?v=reading-1"></script>
 </head>
