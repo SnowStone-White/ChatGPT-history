@@ -23,7 +23,8 @@ export function pupilOffset(pointer, eye, pupil) {
   const dy = pointer.y - (eye.top + eye.height / 2);
   const distance = Math.max(82, Math.hypot(dx, dy));
   const radiusX = Math.max(0, eye.width - pupil.width) * 0.42;
-  const radiusY = Math.max(0, eye.height - pupil.height) * 0.42;
+  // The eyelid clips the top and bottom of the iris during small vertical movements.
+  const radiusY = Math.max(eye.height * 0.11, (eye.height - pupil.height) * 0.42);
 
   return { x: dx / distance * radiusX, y: dy / distance * radiusY };
 }
