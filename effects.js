@@ -43,6 +43,73 @@ function heroOffset(pointer, bounds) {
   };
 }
 
+function installOutlineResize(outline) {
+  const list = outline.querySelector(":scope > :is(nav, ol)");
+  if (!list) return;
+
+  const key = "night-notes-outline-height";
+  let preferredHeight = Number(readSetting(key)) || 0;
+  let drag;
+  const compact = matchMedia("(max-width: 900px)");
+  const grip = document.createElement("div");
+  grip.className = "outline-resize";
+  grip.tabIndex = 0;
+  grip.setAttribute("role", "separator");
+  grip.setAttribute("aria-orientation", "horizontal");
+  grip.setAttribute("aria-label", "调整文章目录高度");
+  grip.title = "拖动或按上下方向键调整目录高度";
+  list.classList.add("resizable-outline-list");
+  list.after(grip);
+
+  const minimum = 80;
+  const maximum = () => Math.max(minimum, Math.floor(compact.matches ? innerHeight * .62 : innerHeight - 130));
+  const clamp = (height) => Math.min(maximum(), Math.max(minimum, Math.round(height)));
+  const currentHeight = () => clamp(list.getBoundingClientRect().height);
+
+  function updateHeight() {
+    if (preferredHeight) {
+      list.style.height = `${clamp(preferredHeight)}px`;
+      list.style.maxHeight = `${maximum()}px`;
+    }
+    const height = currentHeight();
+    grip.setAttribute("aria-valuemin", String(minimum));
+    grip.setAttribute("aria-valuemax", String(maximum()));
+    grip.setAttribute("aria-valuenow", String(height));
+    grip.setAttribute("aria-valuetext", `${height} 像素`);
+  }
+
+  grip.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || event.button !== 0 || drag) return;
+    grip.focus({ preventScroll: true });
+    grip.setPointerCapture(event.pointerId);
+    grip.dataset.dragging = "";
+    drag = { id: event.pointerId, top: event.clientY, height: currentHeight(), moved: false };
+  });
+  grip.addEventListener("pointermove", (event) => {
+    if (drag?.id !== event.pointerId || event.clientY === drag.top && !drag.moved) return;
+    drag.moved = true;
+    preferredHeight = clamp(drag.height + event.clientY - drag.top);
+    updateHeight();
+  });
+  grip.addEventListener("lostpointercapture", (event) => {
+    if (drag?.id !== event.pointerId) return;
+    if (drag.moved) writeSetting(key, String(preferredHeight));
+    drag = undefined;
+    delete grip.dataset.dragging;
+  });
+  grip.addEventListener("keydown", (event) => {
+    const heights = { ArrowUp: currentHeight() - 24, ArrowDown: currentHeight() + 24, Home: minimum, End: maximum() };
+    if (!Object.hasOwn(heights, event.key)) return;
+    event.preventDefault();
+    preferredHeight = clamp(heights[event.key]);
+    updateHeight();
+    writeSetting(key, String(preferredHeight));
+  });
+  outline.addEventListener("toggle", updateHeight);
+  window.addEventListener("resize", updateHeight);
+  updateHeight();
+}
+
 export function installNotebookEffects() {
   const root = document.documentElement;
   const hero = document.querySelector(".hero");
@@ -56,6 +123,8 @@ export function installNotebookEffects() {
   const finePointer = window.matchMedia("(any-hover: hover) and (any-pointer: fine)");
   const compactLayout = window.matchMedia("(max-width: 44rem)");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const resizableOutline = document.querySelector("[data-reader-toc], [data-html-toc]");
+  if (resizableOutline) installOutlineResize(resizableOutline);
   const navigation = document.createElement("div");
   navigation.className = "reading-tools";
   const directoryButton = document.createElement("button");
@@ -206,6 +275,7 @@ export function installNotebookEffects() {
 
   function sparkAt(event) {
     if (!enabled || reducedMotion.matches || event.button !== 0 || event.pointerType !== "mouse") return;
+    if (event.target?.closest?.(".outline-resize")) return;
     if (!layer) {
       layer = document.createElement("div");
       layer.className = "click-spark-layer";

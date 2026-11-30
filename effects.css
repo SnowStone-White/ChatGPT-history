@@ -5,11 +5,11 @@
   --effect-muted: #a5a2ba;
   --effect-accent: #c7afff;
   --mascot-width: clamp(122px, 12.8vw, 190px);
-  --sky-base: #110820;
-  --sky-nebula-near: #7b35bdad;
-  --sky-nebula-far: #4c2387c9;
-  --sky-nebula-rose: #a34dd557;
-  --sky-band: #58279550;
+  --sky-base: #100a1d;
+  --sky-nebula-near: #542d85a1;
+  --sky-nebula-far: #38225dad;
+  --sky-nebula-rose: #723f934b;
+  --sky-band: #44276849;
   --sky-star: #f3e6ff;
   --sky-star-dim: #bca1f3c5;
   --sky-star-glow: #ce9cff8c;
@@ -80,6 +80,30 @@ body::after {
 @keyframes stars-twinkle {
   to { opacity: var(--sky-star-twinkle); }
 }
+
+:is(.note-toc nav, .html-note-toc ol).resizable-outline-list { max-height: min(52dvh, 28rem); }
+.outline-resize {
+  display: grid;
+  place-items: center;
+  height: 27px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 12px 12px;
+  color: var(--muted);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+.outline-resize::before {
+  content: "";
+  width: 24px;
+  height: 5px;
+  border-block: 1px solid currentColor;
+}
+.outline-resize:is(:hover, :focus-visible, [data-dragging]) {
+  color: var(--accent-text);
+  background: var(--accent-wash);
+}
+.outline-resize:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
 
 .reading-tools {
   position: fixed;
