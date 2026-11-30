@@ -276,15 +276,15 @@
   border-radius: .65rem;
 }
 .note-table table {
-  width: max-content;
-  min-width: 100%;
+  width: 100%;
   border-spacing: 0;
   text-align: start;
   font-size: .92em;
 }
 .note-table :is(th, td) { padding: .5rem .8rem; overflow-wrap: normal; }
 .note-table :is(th, td) + :is(th, td) { border-inline-start: 1px solid var(--line); }
-.note-table th { background: var(--accent-wash); color: var(--accent-text); text-align: start; }
+.note-table th { background: var(--accent-wash); color: var(--accent-text); }
+.note-table th:not([align]) { text-align: start; }
 .note-table td { border-block-start: 1px solid var(--line); }
 .note-table tr:nth-child(even) td { background: var(--surface-deep); }
 .article-content hr {
@@ -337,7 +337,9 @@
 
 @media (prefers-reduced-motion: no-preference) {
   [data-effects="on"] .note-masthead { animation: notebook-enter .42s cubic-bezier(.2, .7, .3, 1) both; }
-  .article-content :is(h1, h2, h3, h4, h5, h6):target { animation: note-section-focus .8s ease-out; }
+  [data-effects="on"] .article-content :is(h1, h2, h3, h4, h5, h6):target {
+    animation: note-section-focus .8s ease-out;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .note-toc summary::after, .note-toc a { transition: none; }
