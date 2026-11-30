@@ -136,11 +136,9 @@ function escapeHtml(value) {
 function renderToc(headings) {
   if (!headings.length) return "";
 
-  const lowestLevel = headings.reduce((level, heading) => Math.min(heading.level, level), 6);
   const top = { level: 0, children: [] };
   const parents = [top];
   for (const heading of headings) {
-    if (heading.level > Math.max(3, lowestLevel + 1)) continue;
     while (parents.at(-1).level >= heading.level) parents.pop();
     const item = { ...heading, children: [] };
     parents.at(-1).children.push(item);
@@ -196,9 +194,9 @@ export async function renderNote({ sourcePath, viewPath, markdown, notePages, la
   <link rel="stylesheet" href="${relativeUrl(viewPath, "style.css")}">
   <link rel="stylesheet" href="${relativeUrl(viewPath, "assets/katex/katex.min.css")}">
   <link rel="stylesheet" href="${relativeUrl(viewPath, "article.css")}">
-  <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}?v=mascot-5">
+  <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}?v=reading-1">
   <script type="module" src="${relativeUrl(viewPath, "reader.js")}"></script>
-  <script type="module" src="${relativeUrl(viewPath, "effects.js")}?v=mascot-4"></script>
+  <script type="module" src="${relativeUrl(viewPath, "effects.js")}?v=reading-1"></script>
 </head>
 <body class="article-page">
   <a class="skip-link" href="#note-reader-body">跳到正文</a>

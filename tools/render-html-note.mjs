@@ -32,8 +32,10 @@ export function renderHtmlNote({ sourcePath, viewPath, originalHtml }) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${title} · 夜读笔记</title>
   <link rel="stylesheet" href="${url("style.css")}">
-  <link rel="stylesheet" href="${url("html-view.css")}">
-  <script type="module" src="${url("html-view.js")}"></script>
+  <link rel="stylesheet" href="${url("html-view.css")}?v=reading-1">
+  <link rel="stylesheet" href="${url("effects.css")}?v=reading-1">
+  <script type="module" src="${url("html-view.js")}?v=reading-1"></script>
+  <script type="module" src="${url("effects.js")}?v=reading-1"></script>
 </head>
 <body class="html-note-reader">
   <a class="skip-link" href="#htmlNoteTitle">跳到笔记</a>
@@ -65,13 +67,19 @@ export function renderHtmlNote({ sourcePath, viewPath, originalHtml }) {
       </div>
       <a class="html-note-original" id="htmlNoteOriginal" href="${original}" target="_blank" rel="noopener noreferrer">打开原页 <span aria-hidden="true">↗</span></a>
     </div>
-    <div class="html-note-surface" id="htmlNoteSurface"${enhanced}>
+    <div class="html-note-layout">
+      <details class="html-note-toc" data-html-toc hidden>
+        <summary>文章目录</summary>
+        <ol aria-label="章节"></ol>
+      </details>
+      <div class="html-note-surface" id="htmlNoteSurface"${enhanced}>
       <p class="html-note-status" id="htmlNoteStatus" role="status">正在载入 HTML 笔记…</p>
       <template id="htmlNoteFrame">${iframe}></iframe></template>
       <noscript>
         <style>#htmlNoteStatus { display: none; }</style>
         ${iframe} src="${original}"></iframe>
       </noscript>
+      </div>
     </div>
   </main>
 </body>

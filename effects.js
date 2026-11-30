@@ -56,6 +56,71 @@ export function installNotebookEffects() {
   const finePointer = window.matchMedia("(any-hover: hover) and (any-pointer: fine)");
   const compactLayout = window.matchMedia("(max-width: 44rem)");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const navigation = document.createElement("div");
+  navigation.className = "reading-tools";
+  const directoryButton = document.createElement("button");
+  directoryButton.type = "button";
+  directoryButton.textContent = "目录";
+  directoryButton.hidden = true;
+  const topButton = document.createElement("button");
+  topButton.type = "button";
+  topButton.className = "back-to-top";
+  topButton.setAttribute("aria-label", "返回顶部");
+  topButton.innerHTML = '<span aria-hidden="true">↑</span><small aria-hidden="true"></small>';
+  topButton.hidden = true;
+  navigation.append(directoryButton, topButton);
+  document.body.append(navigation);
+
+  let embeddedProgress = 0;
+  let scrollFrame = 0;
+
+  function updateNavigation() {
+    scrollFrame = 0;
+    const maxScroll = root.scrollHeight - innerHeight;
+    const pageProgress = maxScroll > 0 ? scrollY / maxScroll : 0;
+    const percent = Math.round(100 * Math.min(1, Math.max(pageProgress, embeddedProgress)));
+    const outline = document.querySelector("[data-reader-toc], [data-html-toc]:not([hidden])");
+    directoryButton.hidden = !outline;
+    topButton.hidden = scrollY < 280 && embeddedProgress === 0;
+    topButton.lastElementChild.textContent = `${percent}%`;
+    topButton.style.setProperty("--scroll-progress", `${percent}%`);
+  }
+
+  function scheduleNavigation() {
+    if (!scrollFrame) scrollFrame = requestAnimationFrame(updateNavigation);
+  }
+
+  directoryButton.addEventListener("click", () => {
+    const outline = document.querySelector("[data-reader-toc], [data-html-toc]:not([hidden])");
+    if (!outline) return;
+    outline.open = true;
+    outline.querySelector("summary")?.focus({ preventScroll: true });
+    outline.scrollIntoView({ behavior: enabled && !reducedMotion.matches ? "smooth" : "instant", block: "nearest" });
+  });
+
+  function returnToTop() {
+    const animated = enabled && !reducedMotion.matches;
+    if (animated) topButton.firstElementChild.animate?.(
+      [{ transform: "translateY(3px)" }, { transform: "translateY(-5px)" }, { transform: "translateY(0)" }],
+      { duration: 440, easing: "ease-out" }
+    );
+    window.scrollTo({ top: 0, behavior: animated ? "smooth" : "instant" });
+    document.dispatchEvent(new CustomEvent("notebook-frame-top", { detail: animated }));
+  }
+
+  topButton.addEventListener("click", returnToTop);
+  document.querySelector('.site-footer a[href="#top"]')?.addEventListener("click", (event) => {
+    event.preventDefault();
+    returnToTop();
+  });
+  window.addEventListener("scroll", scheduleNavigation, { passive: true });
+  window.addEventListener("resize", scheduleNavigation);
+  document.addEventListener("notebook-frame-progress", (event) => {
+    embeddedProgress = event.detail;
+    scheduleNavigation();
+  });
+  if (typeof ResizeObserver === "function") new ResizeObserver(scheduleNavigation).observe(document.body);
+  scheduleNavigation();
 
   let preference = readSetting(effectsKey);
   let mascotPreference = readSetting(mascotKey);
@@ -124,23 +189,23 @@ export function installNotebookEffects() {
 
   function makeSpark(index) {
     const spark = document.createElement("span");
-    const angle = (index / 8 + Math.random() * 0.06) * Math.PI * 2;
-    const radius = 15 + Math.random() * 26;
+    const angle = (index / 12 + Math.random() * 0.045) * Math.PI * 2;
+    const radius = 28 + Math.random() * 36;
     const star = index % 3 === 0;
 
     spark.className = "click-spark";
     spark.dataset.shape = star ? "star" : "dot";
     setPosition(spark, "--spark", Math.cos(angle) * radius, Math.sin(angle) * radius);
     spark.style.setProperty("--spark-rotation", 55 + Math.random() * 120 + "deg");
-    spark.style.setProperty("--spark-size", (star ? 7 : 3) + Math.random() * 3 + "px");
+    spark.style.setProperty("--spark-size", (star ? 11 : 5) + Math.random() * 4 + "px");
     spark.style.setProperty("--spark-color", sparkColors[index % sparkColors.length]);
-    spark.style.setProperty("--spark-duration", 365 + Math.random() * 260 + "ms");
+    spark.style.setProperty("--spark-duration", 520 + Math.random() * 220 + "ms");
     spark.style.setProperty("--spark-delay", Math.random() * 45 + "ms");
     return spark;
   }
 
   function sparkAt(event) {
-    if (!enabled || !finePointer.matches || event.button !== 0 || event.pointerType !== "mouse") return;
+    if (!enabled || reducedMotion.matches || event.button !== 0 || event.pointerType !== "mouse") return;
     if (!layer) {
       layer = document.createElement("div");
       layer.className = "click-spark-layer";
@@ -152,10 +217,10 @@ export function installNotebookEffects() {
     const element = document.createElement("span");
     element.className = "click-spark-burst";
     setPosition(element, "--burst", event.clientX, event.clientY);
-    const sparks = Array.from({ length: 8 }, (_, index) => makeSpark(index));
+    const sparks = Array.from({ length: 12 }, (_, index) => makeSpark(index));
     element.append(...sparks);
     layer.append(element);
-    const burst = { element, timer: setTimeout(() => releaseBurst(burst), 720) };
+    const burst = { element, timer: setTimeout(() => releaseBurst(burst), 850) };
     bursts.push(burst);
   }
 
@@ -183,6 +248,7 @@ export function installNotebookEffects() {
   compactLayout.addEventListener("change", syncMascot);
   window.addEventListener("pointermove", trackPointer, { passive: true });
   window.addEventListener("pointerdown", sparkAt, { passive: true });
+  document.addEventListener("notebook-frame-click", (event) => sparkAt(event.detail));
   root.addEventListener("pointerleave", resetPointer);
   window.addEventListener("blur", resetPointer);
   document.addEventListener("visibilitychange", () => {
