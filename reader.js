@@ -11,18 +11,50 @@ const sections = outlineNav
     heading: document.getElementById(decodeURIComponent(link.hash.slice(1))),
   })).filter(section => section.heading)
   : [];
+const chunksByElement = new Map(Array.from(document.querySelectorAll(".article-content > [data-note-chunk]"),
+  element => [element, { element, sections: [] }]));
+const chunks = [...chunksByElement.values()];
+for (const section of sections) {
+  chunksByElement.get(section.heading.closest("[data-note-chunk]"))?.sections.push(section);
+}
+let previousSection;
+for (const chunk of chunks) {
+  chunk.previous = previousSection;
+  previousSection = chunk.sections.at(-1) ?? previousSection;
+}
 
 let maxScroll = 0;
 let activeLink;
 let frame = 0;
 let needsMeasure = true;
+let linkedSection;
+let linkedChunk;
+
+function selectFragment() {
+  linkedSection = sections.find(section => section.link.hash === location.hash);
+  linkedChunk = linkedSection?.heading.closest("[data-note-chunk]");
+  scheduleUpdate();
+}
+
+function lastBefore(items, line, position) {
+  let start = 0;
+  let end = items.length;
+  while (start < end) {
+    const middle = Math.floor((start + end) / 2);
+    if (position(items[middle]) <= line) start = middle + 1;
+    else end = middle;
+  }
+  return items[start - 1];
+}
 
 function updateReader() {
   frame = 0;
   const y = window.scrollY;
   if (needsMeasure) {
     maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-    for (const section of sections) section.top = section.heading.getBoundingClientRect().top + y;
+    if (!chunks.length) {
+      for (const section of sections) section.top = section.heading.getBoundingClientRect().top + y;
+    }
     needsMeasure = false;
   }
 
@@ -30,18 +62,27 @@ function updateReader() {
     const fraction = maxScroll > 0 ? Math.min(1, Math.max(0, y / maxScroll)) : 0;
     progress.style.setProperty("--note-progress", fraction);
   }
+  if (!sections.length) return;
 
-  // Section positions are measured after layout changes, keeping scroll work small on long notes.
   const atBottom = maxScroll > 0 && y >= maxScroll - 2;
-  const readingLine = y + (atBottom ? window.innerHeight : Math.min(window.innerHeight / 4, 160));
-  let start = 0;
-  let end = sections.length;
-  while (start < end) {
-    const middle = Math.floor((start + end) / 2);
-    if (sections[middle].top <= readingLine) start = middle + 1;
-    else end = middle;
+  const readingLine = atBottom ? window.innerHeight : Math.min(window.innerHeight / 4, 160);
+  let section;
+  if (chunks.length) {
+    // Reading the boxes of hidden headings would force layout of skipped content.
+    const chunk = lastBefore(chunks, readingLine, group => group.element.getBoundingClientRect().top);
+    if (chunk) {
+      section = lastBefore(chunk.sections, readingLine, entry => entry.heading.getBoundingClientRect().top) ?? chunk.previous;
+    }
+  } else {
+    section = lastBefore(sections, y + readingLine, entry => entry.top);
   }
-  const nextLink = sections[start - 1]?.link;
+  // A linked heading near the end may land below the usual reading line.
+  const box = linkedChunk?.getBoundingClientRect();
+  if (linkedSection && (!box || (box.bottom > 0 && box.top < innerHeight))) {
+    const heading = linkedSection.heading.getBoundingClientRect();
+    if (heading.height > 0 && heading.bottom > 0 && heading.top < innerHeight) section = linkedSection;
+  }
+  const nextLink = section?.link;
   if (nextLink === activeLink) return;
   activeLink?.removeAttribute("aria-current");
   activeLink = nextLink;
@@ -77,6 +118,7 @@ if (outline) {
 }
 
 window.addEventListener("scroll", scheduleUpdate, { passive: true });
+window.addEventListener("hashchange", selectFragment);
 window.addEventListener("resize", refreshPositions);
 window.addEventListener("pageshow", refreshPositions);
 if (typeof ResizeObserver === "function") {
@@ -87,4 +129,4 @@ if (typeof ResizeObserver === "function") {
 document.addEventListener("load", event => {
   if (event.target instanceof HTMLImageElement) refreshPositions();
 }, true);
-scheduleUpdate();
+selectFragment();

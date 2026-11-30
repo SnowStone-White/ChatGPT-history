@@ -316,6 +316,14 @@
 .article-content .footnotes li { scroll-margin-block-start: 1.15rem; }
 .article-content > :first-child { margin-block-start: 0; }
 .article-content > :last-child { margin-block-end: 0; }
+.article-content > [data-note-chunk] { display: flow-root; }
+[data-note-chunk] + [data-note-chunk] {
+  margin-block-start: 1.65em;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto var(--note-chunk-estimate);
+}
+[data-note-chunk] > :first-child { margin-block-start: 0; }
+[data-note-chunk] > :last-child { margin-block-end: 0; }
 
 .note-reader-footer { padding: 1.4rem .1rem 0; color: var(--muted); font-size: .88rem; }
 

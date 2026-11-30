@@ -66,8 +66,8 @@ body::after {
   opacity: var(--sky-star-opacity);
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-effects="on"] body::before { animation: aurora-drift 16s ease-in-out infinite alternate; }
-  :root[data-effects="on"] body::after {
+  :root[data-effects="on"] :is(.home-page, .archive-page)::before { animation: aurora-drift 16s ease-in-out infinite alternate; }
+  :root[data-effects="on"] :is(.home-page, .archive-page)::after {
     animation: stars-drift 24s linear infinite, stars-twinkle 5s ease-in-out infinite alternate;
   }
 }
