@@ -1,9 +1,8 @@
 import { initializeTheme } from "./theme.js";
-import { privateSessionKey } from "./private-entry.js";
+import { privateSessionKey } from "./private-entry.js?v=owner-access";
 
 initializeTheme();
 
-const panel = document.getElementById("privateAccess");
 const title = document.getElementById("privateTitle");
 const status = document.getElementById("privateStatus");
 const form = document.getElementById("privateLogin");
@@ -86,7 +85,7 @@ async function showNote(markup, loadItem, request) {
 }
 
 async function start() {
-  const db = await import("./firebase-private.js?v=private-library");
+  const db = await import("./firebase-private.js?v=owner-access");
   if (!db.configured) {
     status.textContent = "站主登录尚未配置。";
     return;
@@ -98,17 +97,24 @@ async function start() {
     const request = generation;
     form.hidden = Boolean(user);
     logout.hidden = !user;
-    title.textContent = user ? "保密笔记" : "站主登录";
+    title.textContent = "站主登录";
     status.textContent = user ? "正在检查访问权限…" : "私人归档，仅供站主本人查阅。";
     if (!user) return;
     let current;
     try {
+      await db.verifyOwnerAccess();
+      if (generation !== request) return;
       current = await db.readCurrent();
-    } catch {
-      if (generation === request) status.textContent = "无法读取保密笔记，请检查账号权限和网络。";
+    } catch (error) {
+      if (generation === request) {
+        status.textContent = error instanceof db.PrivateAccessDenied
+          ? "此账号没有保密笔记的访问权限。"
+          : "暂时无法验证访问权限，请检查网络后刷新。";
+      }
       return;
     }
     if (generation !== request) return;
+    title.textContent = "保密笔记";
     setSession(true);
     if (!current?.id) {
       status.textContent = "已验证身份。保密档案暂时为空。";

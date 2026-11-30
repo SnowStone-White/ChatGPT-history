@@ -33,7 +33,7 @@ Firebase 推送配置尚未完成时，站点通过 Pages 版本检查同步。�
 
 ## 保密笔记
 
-站主从站内的 `private.html` 登录，同一标签页内可以从首页或档案进入保密笔记。在浏览器中收藏登录页即可直达。保密文件和附件保存在独立私有仓库的 `notes/分类名/`，其工作流将内容发布到 Firebase 受保护的 `privateLibrary` 节点。
+首页和档案右上角的「站主登录」会打开登录页。同一标签页通过身份校验后，入口显示「保密档案」。保密文件和附件保存在独立私有仓库的 `notes/分类名/`，其工作流将内容发布到 Firebase 的 `privateLibrary` 节点。Firebase 会检查目录、正文和原文件的每一次读取。
 
 首次配置需要在 Firebase Authentication 创建两个不同的邮箱密码账号，分别供站主阅读和私库发布。在 Firebase 当前的数据库规则里加入 [规则模板](firebase/database.rules.json) 中的 `privateLibrary` 部分，替换 `REPLACE_WITH_PRIVATE_OWNER_UID` 和 `REPLACE_WITH_PRIVATE_PUBLISHER_UID`。保留现有 `releases` 规则和默认拒绝设置。发布账号的凭据只存放在私库的 Actions 配置中。
 

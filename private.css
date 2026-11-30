@@ -1,3 +1,20 @@
+.owner-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 13px;
+  border: 1px solid var(--accent);
+  border-radius: 9px;
+  background: var(--accent);
+  color: #171228;
+  font-size: 13px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+:root[data-theme="light"] .owner-button { color: #fff; }
+.owner-button:hover { background: color-mix(in srgb, var(--accent) 88%, white); }
+.owner-button:disabled { opacity: .66; cursor: wait; }
 .private-entry {
   margin-top: 12px;
   display: grid;
@@ -32,8 +49,17 @@
   background: var(--surface-deep);
   font: inherit;
 }
-.private-panel .site-button { justify-self: start; margin: 0; }
+.private-panel:has(#privateLogin:not([hidden])) {
+  max-width: 440px;
+  margin: clamp(24px, 7vh, 72px) auto 14px;
+}
+#privateLogin { max-width: none; }
+#privateLogin .owner-button { min-height: 44px; font-size: 15px; }
 .private-panel li { margin-block: 7px; }
 .private-panel li a { color: var(--accent-text); overflow-wrap: anywhere; }
 .private-panel li small { margin-inline-start: 10px; color: var(--muted); }
 .private-page .note-masthead > a { color: var(--accent-text); }
+
+@media (max-width: 370px) {
+  .header-tools .owner-button { padding-inline: 7px; font-size: 12px; }
+}
