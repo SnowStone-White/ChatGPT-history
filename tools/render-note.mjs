@@ -88,8 +88,8 @@ function decorateNote({ sourcePath, viewPath, notePages, title }) {
           node.properties.id ||= slugger.slug(slug(heading) ? heading : "section");
           node.properties.tabIndex = -1;
           if (node !== leading || !headingTitle) {
-            const level = Math.min(6, Number(node.tagName[1]) + Number(hasChapterHeadings));
-            node.tagName = `h${level}`;
+            const level = Number(node.tagName[1]);
+            node.tagName = `h${Math.min(6, level + Number(hasChapterHeadings))}`;
             if (inFlow && heading) headings.push({ level, label: heading, id: node.properties.id });
           }
         }
