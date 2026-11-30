@@ -32,7 +32,8 @@ function updateReader() {
   }
 
   // Section positions are measured after layout changes, keeping scroll work small on long notes.
-  const readingLine = y + Math.min(window.innerHeight / 4, 160);
+  const atBottom = maxScroll > 0 && y >= maxScroll - 2;
+  const readingLine = y + (atBottom ? window.innerHeight : Math.min(window.innerHeight / 4, 160));
   let start = 0;
   let end = sections.length;
   while (start < end) {
