@@ -13,6 +13,7 @@ const outlineList = outline.querySelector("ol");
 let frameNavigationEnabled = false;
 let activeOutlineButton;
 let chapterRequest = 0;
+let outlineMathObserver;
 
 sourceUrl.search = location.search;
 sourceUrl.hash = location.hash;
@@ -90,11 +91,11 @@ function installFrameNavigation(channel) {
       const percent = Math.round(progress * 100);
       if (pendingChapter) {
         const { index, request } = pendingChapter;
-        const { left, top: headingTop, bottom, height } = sections[index].element.getBoundingClientRect();
+        const { left, top: headingTop, bottom, width, height } = sections[index].element.getBoundingClientRect();
         pendingChapter = undefined;
         if (height > 0 && bottom > 0 && headingTop < innerHeight) {
           landedChapter = { index, request, top };
-          send("chapter-landed", { request, left, top: headingTop, height });
+          send("chapter-landed", { request, left, top: headingTop, width, height, viewportWidth: innerWidth, viewportHeight: innerHeight });
         }
       }
       if (landedChapter && Math.abs(top - landedChapter.top) > 2) {
@@ -168,6 +169,31 @@ async function typesetOutlineMath(formulas) {
   }
 }
 
+function typesetVisibleOutlineMath(formulas) {
+  outlineMathObserver?.disconnect();
+  if (!formulas.length) return;
+  const render = (visible) => {
+    if (visible.length) typesetOutlineMath(visible).catch(() => { /* Keep the visible fallback text. */ });
+  };
+  if (typeof IntersectionObserver !== "function") {
+    render(formulas);
+    return;
+  }
+  const pending = new Map(formulas.map((formula) => [formula.element, formula]));
+  outlineMathObserver = new IntersectionObserver((entries, observer) => {
+    const visible = [];
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting || !pending.has(target)) continue;
+      visible.push(pending.get(target));
+      pending.delete(target);
+      observer.unobserve(target);
+    }
+    if (!pending.size) observer.disconnect();
+    render(visible);
+  }, { root: outlineList, rootMargin: "144px 0px" });
+  for (const element of pending.keys()) outlineMathObserver.observe(element);
+}
+
 function renderOutline(labels) {
   const formulas = [];
   outlineList.replaceChildren(...[...labels.slice(0, 250).entries()]
@@ -192,7 +218,7 @@ function renderOutline(labels) {
     }));
   outline.open = matchMedia("(min-width: 901px)").matches;
   outline.hidden = !outlineList.childElementCount;
-  if (formulas.length) typesetOutlineMath(formulas).catch(() => { /* Keep the visible fallback text. */ });
+  typesetVisibleOutlineMath(formulas);
 }
 
 window.addEventListener("message", (event) => {
@@ -202,7 +228,7 @@ window.addEventListener("message", (event) => {
   if (data.request === chapterRequest && chapterRequest > 0) {
     if (data.event === "chapter-landed") {
       document.dispatchEvent(new CustomEvent("notebook-chapter-landed", {
-        detail: { left: data.left, top: data.top, height: data.height },
+        detail: { left: data.left, top: data.top, width: data.width, height: data.height, viewportWidth: data.viewportWidth, viewportHeight: data.viewportHeight },
       }));
     } else if (data.event === "chapter-clear") {
       document.dispatchEvent(new Event("notebook-chapter-clear"));

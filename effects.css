@@ -95,15 +95,24 @@ body::after {
   position: absolute;
   z-index: 2;
   inset: 0 auto auto 0;
-  inline-size: 26px;
-  border-inline-start: 4px solid var(--effect-accent);
-  border-radius: 5px 0 0 5px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--effect-accent) 24%, transparent), transparent);
+  border: 1px solid color-mix(in srgb, var(--effect-accent) 52%, transparent);
+  border-inline-start: 5px solid var(--effect-accent);
+  border-radius: 7px;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--effect-accent) 27%, transparent),
+    color-mix(in srgb, var(--effect-accent) 16%, transparent));
   contain: strict;
   opacity: 0;
   pointer-events: none;
 }
 .article-page > .chapter-landing { position: fixed; }
+
+:is(.note-toc nav a, .html-note-toc button)[aria-current="location"] {
+  color: var(--text);
+  background-color: color-mix(in srgb, var(--effect-accent) 22%, var(--surface));
+  box-shadow: inset 3px 0 var(--effect-accent),
+    inset 0 0 0 1px color-mix(in srgb, var(--effect-accent) 40%, transparent);
+}
 
 :is(.note-toc nav, .html-note-toc ol).resizable-outline-list {
   max-height: min(52dvh, 28rem);

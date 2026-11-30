@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { transformSync } from "esbuild";
 import { renderHtmlNote } from "./render-html-note.mjs";
 import { renderNote } from "./render-note.mjs";
 
@@ -123,7 +124,8 @@ function copyFrontend() {
 
   const katexDist = path.dirname(require.resolve("katex"));
   copyAsset("assets/katex/katex.min.css", path.join(katexDist, "katex.min.css"));
-  copyAsset("assets/katex/katex.mjs", path.join(katexDist, "katex.mjs"));
+  const katexModule = fs.readFileSync(path.join(katexDist, "katex.mjs"), "utf8");
+  writeAsset("assets/katex/katex.mjs", transformSync(katexModule, { format: "esm", minify: true, legalComments: "inline" }).code);
   const fonts = path.join(katexDist, "fonts");
   for (const font of fs.readdirSync(fonts)) {
     copyAsset(`assets/katex/fonts/${font}`, path.join(fonts, font));

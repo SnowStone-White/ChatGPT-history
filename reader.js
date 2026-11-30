@@ -123,10 +123,10 @@ function updateReader() {
     else if (bottom > visibleTop + height) outlineScroll = bottom - height;
   }
   if (pendingChapter && pendingChapter === linkedSection) {
-    const { left, top, bottom, height } = linkedBounds ?? pendingChapter.heading.getBoundingClientRect();
+    const { left, top, bottom, width, height } = linkedBounds ?? pendingChapter.heading.getBoundingClientRect();
     pendingChapter = undefined;
     if (height > 0 && bottom > 0 && top < innerHeight) {
-      document.dispatchEvent(new CustomEvent("notebook-chapter-landed", { detail: { left, top, height } }));
+      document.dispatchEvent(new CustomEvent("notebook-chapter-landed", { detail: { left, top, width, height } }));
     }
   }
   if (progress) {

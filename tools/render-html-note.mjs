@@ -31,12 +31,12 @@ export function renderHtmlNote({ sourcePath, viewPath, originalHtml }) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${title} · 夜读笔记</title>
-  <link rel="stylesheet" href="${url("style.css")}">
-  <link rel="stylesheet" href="${url("html-view.css")}?v=reader-interactions" data-html-note-styles>
+  <link rel="stylesheet" href="${url("style.css")}?v=guide-1">
+  <link rel="stylesheet" href="${url("html-view.css")}?v=site-performance" data-html-note-styles>
   <link rel="stylesheet" href="${url("assets/katex/katex.min.css")}">
-  <link rel="stylesheet" href="${url("effects.css")}?v=chapter-landing">
-  <script type="module" src="${url("html-view.js")}?v=chapter-landing"></script>
-  <script type="module" src="${url("effects.js")}?v=chapter-landing"></script>
+  <link rel="stylesheet" href="${url("effects.css")}?v=site-performance">
+  <script type="module" src="${url("html-view.js")}?v=site-performance"></script>
+  <script type="module" src="${url("effects.js")}?v=site-performance"></script>
 </head>
 <body class="html-note-reader">
   <a class="skip-link" href="#htmlNoteTitle">跳到笔记</a>

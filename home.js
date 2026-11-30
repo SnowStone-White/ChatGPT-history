@@ -14,6 +14,7 @@ const recentNotes = byId("recentNotes");
 const collectionList = byId("homeCollections");
 const collectionSummary = byId("collectionSummary");
 const homeStatus = byId("homeStatus");
+const sortNames = new Intl.Collator("zh-CN", { numeric: true }).compare;
 
 function element(tag, className = "", content = "") {
   const node = document.createElement(tag);
@@ -22,15 +23,11 @@ function element(tag, className = "", content = "") {
   return node;
 }
 
-function sortNames(left, right) {
-  return left.localeCompare(right, "zh-CN", { numeric: true });
-}
-
 function timestamp(value) {
   return typeof value === "string" ? Date.parse(value) : NaN;
 }
 
-function noteItem(file) {
+function noteItem(file, date) {
   const item = element("li");
   const link = element("a", "home-note");
   const path = file.viewPath.split("/").map(encodeURIComponent).join("/");
@@ -46,7 +43,6 @@ function noteItem(file) {
   content.append(element("span", "home-note-title", title), element("span", "home-note-directory", directory));
   link.append(badge, content);
 
-  const date = timestamp(file.lastModified);
   if (Number.isFinite(date)) {
     const month = new Date(date).toISOString().slice(0, 7);
     const updated = element("time", "home-note-date", month.replace("-", "."));
@@ -87,8 +83,8 @@ function renderHome(manifest) {
   }
 
   const recent = files
-    .map((file) => ({ file, date: timestamp(file.lastModified) || 0 }))
-    .sort((left, right) => right.date - left.date || sortNames(left.file.browsePath, right.file.browsePath))
+    .map((file) => ({ file, date: timestamp(file.lastModified) }))
+    .sort((left, right) => (right.date || 0) - (left.date || 0) || sortNames(left.file.browsePath, right.file.browsePath))
     .slice(0, 4);
   const collections = [...categories]
     .sort(([leftName, leftCount], [rightName, rightCount]) =>
@@ -97,7 +93,7 @@ function renderHome(manifest) {
 
   const active = document.activeElement;
   const focusedLink = recentNotes.contains(active) || collectionList.contains(active) ? active.href : "";
-  recentNotes.replaceChildren(...recent.map(({ file }) => noteItem(file)));
+  recentNotes.replaceChildren(...recent.map(({ file, date }) => noteItem(file, date)));
   collectionList.replaceChildren(...collections.map(([name, count]) => collectionItem(name, count)));
   if (focusedLink) {
     document.querySelector(`.home-shelves a[href="${CSS.escape(focusedLink)}"]`)?.focus({ preventScroll: true });

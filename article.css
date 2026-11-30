@@ -185,12 +185,10 @@
 }
 .note-toc a:focus-visible { outline-offset: -2px; }
 .note-toc .katex { font-size: 1em; }
-.note-toc a:hover,
-.note-toc [aria-current="location"] {
+.note-toc a:hover {
   color: var(--accent-text);
   background: var(--accent-wash);
 }
-.note-toc [aria-current="location"] { box-shadow: inset 2px 0 var(--accent); }
 
 .article-content {
   min-width: 0;
