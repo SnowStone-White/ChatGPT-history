@@ -274,7 +274,10 @@ themeSelect.addEventListener("change", () => {
   applyTheme(themeSelect.value);
 });
 
-if (adminUrl) byId("manageLink").href = adminUrl;
+if (adminUrl) {
+  byId("manageLink").href = adminUrl;
+  byId("manageLabel").textContent = "管理笔记";
+}
 [collectionLinks, breadcrumbBar, directoryArea].forEach((element) => element.addEventListener("click", directoryClicked));
 viewButtons.forEach((button) => button.addEventListener("click", () => {
   activeView = button.dataset.view;

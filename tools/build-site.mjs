@@ -12,7 +12,7 @@ const legacyNotes = "FGTCTLC论文笔记";
 const markdownPattern = /\.(?:md|markdown)$/i;
 const htmlPattern = /\.html?$/i;
 const rootProjectFiles = new Set(["index.html", "readme.md"]);
-const frontendFiles = ["index.html", "script.js", "style.css", "release-sync.js", "article.css"];
+const frontendFiles = ["index.html", "script.js", "style.css", "release-sync.js", "article.css", "effects.js", "effects.css"];
 const adminFiles = ["admin.css", "admin.js", "admin-preview.js"];
 const outputHashes = new Map();
 
