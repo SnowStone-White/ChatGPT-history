@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="按分类浏览 SnowStone 的学习笔记与公开对话存档">
+  <meta name="theme-color" content="#0d1020">
+  <title>笔记档案 · 夜读笔记</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./effects.css?v=mascot-3">
+</head>
+<body class="archive-page">
+  <a class="skip-link" href="#archive">跳到笔记档案</a>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="夜读笔记首页">
+      <span class="brand-mark" aria-hidden="true">✦</span>
+      <span>SnowStone<span class="brand-caption">夜读笔记</span></span>
+    </a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="./">首页</a>
+      <a href="./archive.html" aria-current="page">档案</a>
+      <a class="nav-github" href="https://github.com/SnowStone-White/ChatGPT-history" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+    <div class="header-tools">
+      <label class="theme-control">
+        <span aria-hidden="true">◐</span>
+        <select id="themeSelect" aria-label="外观">
+          <option value="auto">自动</option>
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+        </select>
+      </label>
+      <a class="manage-link" id="manageLink" href="https://github.com/SnowStone-White/ChatGPT-history/tree/main" target="_blank" rel="noopener noreferrer"><span id="manageLabel">GitHub 编辑</span> <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main class="site-main archive-main">
+    <section class="archive" id="archive" aria-labelledby="archive-title">
+      <div class="archive-heading">
+        <div class="archive-title">
+          <span class="archive-mark" aria-hidden="true">✦</span>
+          <h1 id="archive-title">笔记档案</h1>
+        </div>
+        <p><strong id="archiveCount">—</strong> 份资料</p>
+      </div>
+
+      <div class="archive-layout">
+        <aside class="archive-rail" aria-label="档案导航">
+          <section class="collection-card" aria-labelledby="collection-title">
+            <h2 id="collection-title">分类</h2>
+            <nav id="collectionLinks" aria-label="笔记分类"></nav>
+          </section>
+          <section class="sync-card" aria-label="同步状态">
+            <div class="sync-heading">
+              <span class="status-dot" id="pushIndicator" aria-hidden="true"></span>
+              <strong id="pushStatus">正在连接</strong>
+            </div>
+            <p id="syncStatus" role="status">正在检查版本…</p>
+            <p class="sync-date"><span>更新</span> <time id="updateInfo">—</time></p>
+            <button id="refreshBtn" class="text-button" type="button">检查更新</button>
+          </section>
+        </aside>
+
+        <div class="library">
+          <div class="toolbar">
+            <label class="search-box">
+              <span class="search-icon" aria-hidden="true"></span>
+              <input id="searchInput" type="search" placeholder="搜索笔记名、路径、扩展名" aria-label="搜索笔记">
+            </label>
+            <select id="typeFilter" aria-label="文件类型">
+              <option value="all">全部类型</option>
+              <option value="html">HTML</option>
+              <option value="pdf">PDF</option>
+              <option value="image">图片</option>
+              <option value="text">文本 / Markdown / JSON</option>
+              <option value="code">代码 / 脚本</option>
+              <option value="archive">压缩包</option>
+              <option value="other">其他</option>
+            </select>
+            <select id="sortSelect" aria-label="排序">
+              <option value="time-desc">最近更新</option>
+              <option value="time-asc">最早更新</option>
+              <option value="name-asc">按名称排序</option>
+            </select>
+          </div>
+          <div class="library-heading">
+            <div class="location" id="breadcrumbBar" aria-label="当前位置"><span aria-current="page">全部笔记</span></div>
+            <div class="view-switch" role="group" aria-label="浏览方式">
+              <button type="button" data-view="directory" aria-pressed="true">目录</button>
+              <button type="button" data-view="type" aria-pressed="false">类型</button>
+            </div>
+          </div>
+
+          <div id="directoryView">
+            <div id="directoryArea"><p class="empty">正在读取笔记…</p></div>
+          </div>
+          <div id="typeView" hidden>
+            <div id="contentArea"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>✦ <span>SnowStone · 夜读笔记</span></span>
+    <a href="https://github.com/SnowStone-White/ChatGPT-history" target="_blank" rel="noopener noreferrer"><span id="versionInfo">源代码</span> ↗</a>
+  </footer>
+
+  <aside class="corner-tools" aria-label="页面装饰设置">
+    <div class="mascot-dock" id="mascotDock" aria-hidden="true" hidden>
+      <div class="mascot-frame">
+        <img src="./assets/night-mascot.webp?v=2" width="560" height="512" alt="" decoding="async">
+        <span class="mascot-eye mascot-eye-left" data-mascot-eye><span class="mascot-pupil" data-mascot-pupil></span></span>
+        <span class="mascot-eye mascot-eye-right" data-mascot-eye><span class="mascot-pupil" data-mascot-pupil></span></span>
+      </div>
+    </div>
+    <div class="corner-controls">
+      <button id="mascotToggle" type="button" aria-pressed="false" aria-controls="mascotDock" title="显示或收起看板娘">看板娘</button>
+      <button id="effectsToggle" type="button" aria-pressed="false" title="开启或关闭页面动效"><span aria-hidden="true">✦</span> 动效</button>
+    </div>
+  </aside>
+
+  <script type="module" src="./script.js"></script>
+  <script type="module" src="./effects.js?v=mascot-2"></script>
+</body>
+</html>

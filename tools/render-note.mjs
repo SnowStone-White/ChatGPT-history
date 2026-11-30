@@ -1,5 +1,5 @@
 import { posix as path } from "node:path";
-import GithubSlugger from "github-slugger";
+import GithubSlugger, { slug } from "github-slugger";
 import rehypeKatex from "rehype-katex";
 import rehypeStringify from "rehype-stringify";
 import remarkGfm from "remark-gfm";
@@ -10,6 +10,7 @@ import { unified } from "unified";
 
 const siteRoot = new URL("https://notes.invalid/");
 const external = /^[a-z][a-z\d+.-]*:|^\/\//i;
+const dateFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "long", timeZone: "Asia/Shanghai" });
 
 function encodePath(value) {
   return value.split("/").map(encodeURIComponent).join("/");
@@ -59,9 +60,13 @@ function textOf(node) {
 function decorateNote({ sourcePath, viewPath, notePages, title }) {
   return (tree, file) => {
     const slugger = new GithubSlugger();
-    let headingTitle = "";
+    const leading = tree.children.find(node => node.type === "element");
+    const headingTitle = leading?.tagName === "h1" ? textOf(leading).trim() : "";
+    const headings = [];
+    slugger.slug("footnote-label");
+    slugger.slug("note-reader-body");
 
-    function visit(node) {
+    function visit(node, inFlow = false) {
       if (node.type === "element") {
         const classes = node.properties.className;
         // Exported notes sometimes use single-line delimiters for numbered equations.
@@ -70,8 +75,11 @@ function decorateNote({ sourcePath, viewPath, notePages, title }) {
         }
         if (/^h[1-6]$/.test(node.tagName)) {
           const heading = textOf(node).trim();
-          node.properties.id = slugger.slug(heading);
-          if (node.tagName === "h1" && !headingTitle) headingTitle = heading;
+          node.properties.id ||= slugger.slug(slug(heading) ? heading : "section");
+          node.properties.tabIndex = -1;
+          if (inFlow && heading && (node !== leading || !headingTitle)) {
+            headings.push({ level: Number(node.tagName[1]), label: heading, id: node.properties.id });
+          }
         }
 
         const key = node.tagName === "a" ? "href" : node.tagName === "img" ? "src" : null;
@@ -80,21 +88,42 @@ function decorateNote({ sourcePath, viewPath, notePages, title }) {
           if (url === undefined) delete node.properties[key];
           else node.properties[key] = url;
         }
+        if (node.tagName === "img") {
+          node.properties.loading = "lazy";
+          node.properties.decoding = "async";
+        }
       }
 
-      for (const child of node.children || []) visit(child);
+      if (!node.children) return;
+      for (const [index, child] of node.children.entries()) {
+        visit(child, node === tree);
+        if (child.tagName === "table") {
+          node.children[index] = {
+            type: "element",
+            tagName: "div",
+            properties: { className: ["note-table"], tabIndex: 0, role: "region", ariaLabel: "表格" },
+            children: [child],
+          };
+        }
+      }
     }
 
     visit(tree);
     file.data.title = headingTitle || title;
-    if (!headingTitle) {
-      tree.children.unshift({
-        type: "element",
-        tagName: "h1",
-        properties: { id: slugger.slug(title) },
-        children: [{ type: "text", value: title }],
-      });
-    }
+    file.data.titleHeading = headingTitle ? leading : {
+      type: "element",
+      tagName: "h1",
+      properties: { id: slugger.slug(slug(title) ? title : "note-title"), tabIndex: -1 },
+      children: [{ type: "text", value: title }],
+    };
+    file.data.headings = headings;
+  };
+}
+
+function extractTitleHeading() {
+  return (tree, file) => {
+    const headingIndex = tree.children.indexOf(file.data.titleHeading);
+    if (headingIndex !== -1) tree.children.splice(headingIndex, 1);
   };
 }
 
@@ -104,8 +133,38 @@ function escapeHtml(value) {
   })[character]);
 }
 
-export async function renderNote({ sourcePath, viewPath, markdown, notePages }) {
-  const file = await unified()
+function renderToc(headings) {
+  if (!headings.length) return "";
+
+  const lowestLevel = headings.reduce((level, heading) => Math.min(heading.level, level), 6);
+  const top = { level: 0, children: [] };
+  const parents = [top];
+  for (const heading of headings) {
+    if (heading.level > Math.max(3, lowestLevel + 1)) continue;
+    while (parents.at(-1).level >= heading.level) parents.pop();
+    const item = { ...heading, children: [] };
+    parents.at(-1).children.push(item);
+    parents.push(item);
+  }
+
+  function renderList(items) {
+    if (!items.length) return "";
+    return `<ul>${items.map(({ label, id, children }) =>
+      `<li><a href="#${escapeHtml(encodeURIComponent(id))}">${escapeHtml(label)}</a>${renderList(children)}</li>`
+    ).join("")}</ul>`;
+  }
+
+  return `
+    <aside class="note-toc">
+      <details data-reader-toc open>
+        <summary><span class="note-toc-mark" aria-hidden="true">≡</span> 文章目录</summary>
+        <nav aria-label="文章目录">${renderList(top.children)}</nav>
+      </details>
+    </aside>`;
+}
+
+export async function renderNote({ sourcePath, viewPath, markdown, notePages, lastModified, category }) {
+  const processor = unified()
     .use(remarkParse)
     .use(remarkGfm)
     .use(remarkMath)
@@ -115,34 +174,74 @@ export async function renderNote({ sourcePath, viewPath, markdown, notePages }) 
       trust: false,
       strict: (code) => code === "unicodeTextInMathMode" ? "ignore" : "warn"
     })
-    .use(rehypeStringify)
-    .process({ value: markdown, path: sourcePath });
+    .use(extractTitleHeading)
+    .use(rehypeStringify);
+  const file = await processor.process({ value: markdown, path: sourcePath });
+  const heading = processor.stringify({ type: "root", children: [file.data.titleHeading] });
+  const homeUrl = relativeUrl(viewPath, "index.html");
+  const archiveUrl = relativeUrl(viewPath, "archive.html");
+  const folder = category ?? sourcePath.split("/").slice(0, -1).join("/");
+  const folderLink = folder
+    ? `<li><a href="${archiveUrl}?dir=${encodeURIComponent(folder)}">${escapeHtml(folder)}</a></li>` : "";
+  const date = lastModified && new Date(lastModified);
+  const updated = date && Number.isFinite(date.getTime())
+    ? `<span>更新于 <time datetime="${escapeHtml(lastModified)}">${dateFormat.format(date)}</time></span>` : "";
 
   return `<!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${escapeHtml(file.data.title)} · 笔记</title>
-  <script>
-    try {
-      const theme = localStorage.getItem("repo-index-theme-mode");
-      if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
-    } catch {}
-  </script>
+  <title>${escapeHtml(file.data.title)} · 夜读笔记</title>
+  <link rel="stylesheet" href="${relativeUrl(viewPath, "style.css")}">
   <link rel="stylesheet" href="${relativeUrl(viewPath, "assets/katex/katex.min.css")}">
   <link rel="stylesheet" href="${relativeUrl(viewPath, "article.css")}">
-  <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}">
-  <script type="module" src="${relativeUrl(viewPath, "effects.js")}"></script>
+  <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}?v=mascot-3">
+  <script type="module" src="${relativeUrl(viewPath, "reader.js")}"></script>
+  <script type="module" src="${relativeUrl(viewPath, "effects.js")}?v=mascot-3"></script>
 </head>
-<body>
-  <header class="article-nav">
-    <nav aria-label="笔记导航">
-      <a class="article-home" href="${relativeUrl(viewPath, "index.html")}">← 笔记目录</a>
-      <a href="${relativeUrl(viewPath, sourcePath)}">原始 Markdown</a>
+<body class="article-page">
+  <a class="skip-link" href="#note-reader-body">跳到正文</a>
+  <div class="note-progress" data-reading-progress aria-hidden="true"></div>
+  <header class="site-header article-nav">
+    <a class="brand" href="${homeUrl}" aria-label="夜读笔记首页">
+      <span class="brand-mark" aria-hidden="true">✦</span>
+      <span>SnowStone<span class="brand-caption">夜读笔记</span></span>
+    </a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="${homeUrl}">首页</a>
+      <a href="${archiveUrl}">档案</a>
     </nav>
+    <div class="header-tools">
+      <label class="theme-control">
+        <span aria-hidden="true">◐</span>
+        <select id="themeSelect" aria-label="外观">
+          <option value="auto">自动</option>
+          <option value="light">浅色</option>
+          <option value="dark" selected>深色</option>
+        </select>
+      </label>
+    </div>
   </header>
-  <main class="article-content">${String(file)}</main>
+  <main class="site-main note-reader">
+    <header class="note-masthead">
+      <nav class="note-breadcrumb" aria-label="路径">
+        <ol><li><a href="${archiveUrl}">笔记档案</a></li>${folderLink}</ol>
+      </nav>
+      ${heading}
+      <div class="note-metadata">
+        <span class="note-format">Markdown</span>
+        ${updated}
+        <a class="note-source" href="${relativeUrl(viewPath, sourcePath)}">原始 Markdown <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="note-orbit" aria-hidden="true"><i></i><b>✦</b><span>·</span></div>
+    </header>
+    <div class="note-reader-grid">
+      ${renderToc(file.data.headings)}
+      <article class="article-content" id="note-reader-body" tabindex="-1">${String(file)}</article>
+    </div>
+    <footer class="note-reader-footer"><a href="${archiveUrl}">← 返回档案</a></footer>
+  </main>
 </body>
 </html>
 `;

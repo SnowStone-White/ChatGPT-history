@@ -28,7 +28,7 @@
 .mascot-dock[hidden] { display: none; }
 .mascot-dock {
   position: relative;
-  width: clamp(108px, 10.6vw, 153px);
+  width: clamp(122px, 12.8vw, 190px);
   user-select: none;
   margin-inline-end: 3px;
 }
@@ -214,7 +214,7 @@
     inset-inline-end: max(8px, env(safe-area-inset-right));
     inset-block-end: max(8px, env(safe-area-inset-bottom));
   }
-  .mascot-dock { width: 90px; }
+  .mascot-dock { width: 108px; }
   .corner-controls button { min-height: 29px; padding-inline: 6px; }
   .site-footer { padding-bottom: 43px; }
 }
