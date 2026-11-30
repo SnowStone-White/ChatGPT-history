@@ -1,5 +1,7 @@
 # 夜读笔记 · ChatGPT-history
 
+网站导览、页面设计、技术栈和发布说明可在线阅读，HTML 源码位于仓库的 `docs/` 目录。[在线说明](https://snowstone-white.github.io/ChatGPT-history/docs/) · [HTML 源码](docs/)
+
 把 Markdown、HTML 笔记和附件放在 `notes/分类名/`。首页展示最近更新和分类入口，档案页支持按目录、子目录和文件类型浏览。Markdown 阅读页支持目录、表格、代码块、公式及相对链接。HTML 阅读页提供网站主题和原始网页入口。原有分类目录继续显示，仓库根目录中的旧笔记归入「未分类」。
 
 ```text

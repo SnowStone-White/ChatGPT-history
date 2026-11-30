@@ -17,6 +17,7 @@ const rootProjectFiles = new Set(["index.html", "archive.html", "readme.md"]);
 const frontendFiles = [
   "index.html", "home.css", "home.js", "archive.html", "script.js", "style.css", "theme.js",
   "release-sync.js", "article.css", "reader.js", "html-view.css", "html-view.js", "effects.js", "effects.css",
+  "docs/index.html", "docs/design.html", "docs/architecture.html", "docs/publishing.html", "docs/docs.css",
 ];
 const adminFiles = ["admin.css", "admin.js", "admin-preview.js"];
 const outputHashes = new Map();
