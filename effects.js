@@ -50,6 +50,9 @@ function installOutlineResize(outline) {
   const key = "night-notes-outline-height";
   let preferredHeight = Number(readSetting(key)) || 0;
   let drag;
+  let resizeFrame = 0;
+  let appliedHeight;
+  let appliedMaximum;
   const compact = matchMedia("(max-width: 900px)");
   const grip = document.createElement("div");
   grip.className = "outline-resize";
@@ -67,51 +70,65 @@ function installOutlineResize(outline) {
   const currentHeight = () => clamp(list.getBoundingClientRect().height);
 
   function updateHeight() {
+    resizeFrame = 0;
+    if (!outline.open || outline.hidden) return;
+    const limit = maximum();
+    const height = preferredHeight ? clamp(preferredHeight) : currentHeight();
     if (preferredHeight) {
-      list.style.height = `${clamp(preferredHeight)}px`;
-      list.style.maxHeight = `${maximum()}px`;
+      if (appliedHeight !== height) list.style.height = `${height}px`;
+      if (appliedMaximum !== limit) list.style.maxHeight = `${limit}px`;
+      appliedHeight = height;
+      appliedMaximum = limit;
     }
-    const height = currentHeight();
     grip.setAttribute("aria-valuemin", String(minimum));
-    grip.setAttribute("aria-valuemax", String(maximum()));
+    grip.setAttribute("aria-valuemax", String(limit));
     grip.setAttribute("aria-valuenow", String(height));
     grip.setAttribute("aria-valuetext", `${height} 像素`);
   }
 
+  function scheduleHeight() {
+    if (!resizeFrame) resizeFrame = requestAnimationFrame(updateHeight);
+  }
+
   grip.addEventListener("pointerdown", (event) => {
     if (!event.isPrimary || event.button !== 0 || drag) return;
+    drag = { id: event.pointerId, top: event.clientY, height: currentHeight(), moved: false };
     grip.focus({ preventScroll: true });
     grip.setPointerCapture(event.pointerId);
     grip.dataset.dragging = "";
-    drag = { id: event.pointerId, top: event.clientY, height: currentHeight(), moved: false };
   });
   grip.addEventListener("pointermove", (event) => {
     if (drag?.id !== event.pointerId || event.clientY === drag.top && !drag.moved) return;
     drag.moved = true;
     preferredHeight = clamp(drag.height + event.clientY - drag.top);
-    updateHeight();
+    scheduleHeight();
   });
   grip.addEventListener("lostpointercapture", (event) => {
     if (drag?.id !== event.pointerId) return;
-    if (drag.moved) writeSetting(key, String(preferredHeight));
+    if (drag.moved) {
+      writeSetting(key, String(preferredHeight));
+      scheduleHeight();
+    }
     drag = undefined;
     delete grip.dataset.dragging;
   });
   grip.addEventListener("keydown", (event) => {
-    const heights = { ArrowUp: currentHeight() - 24, ArrowDown: currentHeight() + 24, Home: minimum, End: maximum() };
-    if (!Object.hasOwn(heights, event.key)) return;
+    const adjustments = { ArrowUp: -24, ArrowDown: 24 };
+    const limits = { Home: minimum, End: maximum() };
+    if (!Object.hasOwn(adjustments, event.key) && !Object.hasOwn(limits, event.key)) return;
     event.preventDefault();
-    preferredHeight = clamp(heights[event.key]);
-    updateHeight();
+    preferredHeight = limits[event.key] ?? clamp((preferredHeight ? clamp(preferredHeight) : currentHeight()) + adjustments[event.key]);
+    scheduleHeight();
     writeSetting(key, String(preferredHeight));
   });
-  outline.addEventListener("toggle", updateHeight);
-  window.addEventListener("resize", updateHeight);
-  updateHeight();
+  outline.addEventListener("toggle", scheduleHeight);
+  window.addEventListener("resize", scheduleHeight);
+  scheduleHeight();
 }
 
 export function installNotebookEffects() {
   const root = document.documentElement;
+  const readingPage = root.classList.contains("note-reading-page");
   const hero = document.querySelector(".hero");
   const dock = document.getElementById("mascotDock");
   const effectsToggle = document.getElementById("effectsToggle");
@@ -124,7 +141,11 @@ export function installNotebookEffects() {
   const compactLayout = window.matchMedia("(max-width: 44rem)");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const resizableOutline = document.querySelector("[data-reader-toc], [data-html-toc]");
-  if (resizableOutline) installOutlineResize(resizableOutline);
+  const compactOutline = matchMedia("(max-width: 900px)");
+  if (resizableOutline) {
+    installOutlineResize(resizableOutline);
+    resizableOutline.closest(".note-toc, .html-note-toc").dataset.enhancedOutline = "";
+  }
   const navigation = document.createElement("div");
   navigation.className = "reading-tools";
   const directoryButton = document.createElement("button");
@@ -143,10 +164,15 @@ export function installNotebookEffects() {
   let embeddedProgress = 0;
   let scrollFrame = 0;
   let lastPercentage = -1;
+  let maxScroll = 0;
+  let measureScroll = true;
 
   function updateNavigation() {
     scrollFrame = 0;
-    const maxScroll = root.scrollHeight - innerHeight;
+    if (measureScroll) {
+      maxScroll = root.scrollHeight - innerHeight;
+      measureScroll = false;
+    }
     const pageProgress = maxScroll > 0 ? scrollY / maxScroll : 0;
     const percent = Math.round(100 * Math.min(1, Math.max(pageProgress, embeddedProgress)));
     const hideDirectory = !resizableOutline || resizableOutline.hidden;
@@ -164,12 +190,31 @@ export function installNotebookEffects() {
     if (!scrollFrame) scrollFrame = requestAnimationFrame(updateNavigation);
   }
 
+  function refreshNavigation() {
+    measureScroll = true;
+    scheduleNavigation();
+  }
+
+  function updateDirectoryState() {
+    directoryButton.setAttribute("aria-expanded", String(resizableOutline.open));
+  }
+
+  if (resizableOutline) {
+    updateDirectoryState();
+    resizableOutline.addEventListener("toggle", updateDirectoryState);
+    resizableOutline.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || !compactOutline.matches) return;
+      resizableOutline.open = false;
+      directoryButton.focus({ preventScroll: true });
+    });
+  }
+
   directoryButton.addEventListener("click", () => {
-    const outline = document.querySelector("[data-reader-toc], [data-html-toc]:not([hidden])");
-    if (!outline) return;
-    outline.open = true;
-    outline.querySelector("summary")?.focus({ preventScroll: true });
-    outline.scrollIntoView({ behavior: enabled && !reducedMotion.matches ? "smooth" : "instant", block: "nearest" });
+    if (!resizableOutline || resizableOutline.hidden) return;
+    resizableOutline.open = compactOutline.matches ? !resizableOutline.open : true;
+    if (!resizableOutline.open) return;
+    resizableOutline.querySelector("summary")?.focus({ preventScroll: true });
+    if (!compactOutline.matches) resizableOutline.scrollIntoView({ behavior: "instant", block: "nearest" });
   });
 
   function returnToTop() {
@@ -178,8 +223,8 @@ export function installNotebookEffects() {
       [{ transform: "translateY(3px)" }, { transform: "translateY(-5px)" }, { transform: "translateY(0)" }],
       { duration: 440, easing: "ease-out" }
     );
-    window.scrollTo({ top: 0, behavior: animated ? "smooth" : "instant" });
-    document.dispatchEvent(new CustomEvent("notebook-frame-top", { detail: animated }));
+    window.scrollTo({ top: 0, behavior: animated && (!readingPage || scrollY < innerHeight) ? "smooth" : "instant" });
+    document.dispatchEvent(new Event("notebook-frame-top"));
   }
 
   topButton.addEventListener("click", returnToTop);
@@ -188,12 +233,13 @@ export function installNotebookEffects() {
     returnToTop();
   });
   window.addEventListener("scroll", scheduleNavigation, { passive: true });
-  window.addEventListener("resize", scheduleNavigation);
+  window.addEventListener("resize", refreshNavigation);
+  window.addEventListener("pageshow", refreshNavigation);
   document.addEventListener("notebook-frame-progress", (event) => {
     embeddedProgress = event.detail;
     scheduleNavigation();
   });
-  if (typeof ResizeObserver === "function") new ResizeObserver(scheduleNavigation).observe(document.body);
+  if (typeof ResizeObserver === "function") new ResizeObserver(refreshNavigation).observe(document.body);
   scheduleNavigation();
 
   let preference = readSetting(effectsKey);
@@ -280,7 +326,7 @@ export function installNotebookEffects() {
 
   function sparkAt(event) {
     if (!enabled || reducedMotion.matches || event.button !== 0 || event.pointerType !== "mouse") return;
-    if (event.target?.closest?.(".outline-resize")) return;
+    if (event.target?.closest?.(".reading-tools, [data-reader-toc], [data-html-toc]")) return;
     if (!layer) {
       layer = document.createElement("div");
       layer.className = "click-spark-layer";
@@ -321,7 +367,7 @@ export function installNotebookEffects() {
     syncMascot();
   });
   compactLayout.addEventListener("change", syncMascot);
-  window.addEventListener("pointermove", trackPointer, { passive: true });
+  if (hero || dock) window.addEventListener("pointermove", trackPointer, { passive: true });
   window.addEventListener("pointerdown", sparkAt, { passive: true });
   document.addEventListener("notebook-frame-click", (event) => sparkAt(event.detail));
   root.addEventListener("pointerleave", resetPointer);

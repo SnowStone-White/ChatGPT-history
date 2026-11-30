@@ -155,8 +155,9 @@ function renderNotes(files) {
     const directory = file.browsePath.split("/").slice(0, -1).join("/");
     const date = formatDate(file.lastModified);
     const [kind, icon] = noteKind(file);
+    const separateTab = file.viewPath === file.path;
     return `<li class="note-row">
-      <a class="file-link note-link" href="${escapeHtml(siteUrl(file.viewPath))}" target="_blank" rel="noopener noreferrer">
+      <a class="file-link note-link" href="${escapeHtml(siteUrl(file.viewPath))}"${separateTab ? ' target="_blank" rel="noopener noreferrer"' : ""}>
         <span class="note-icon" data-kind="${escapeHtml(file.type)}" aria-hidden="true">${escapeHtml(icon)}</span>
         <span class="note-copy">
           <span class="note-title">${escapeHtml(title || file.name)}</span>
@@ -166,7 +167,7 @@ function renderNotes(files) {
             ${date ? `<span aria-hidden="true">·</span><time datetime="${escapeHtml(file.lastModified)}">${date}</time>` : ""}
           </span>
         </span>
-        <span class="note-arrow" aria-hidden="true">↗</span>
+        <span class="note-arrow" aria-hidden="true">${separateTab ? "↗" : "→"}</span>
       </a>
     </li>`;
   });

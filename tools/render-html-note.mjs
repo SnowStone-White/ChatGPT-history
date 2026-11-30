@@ -26,17 +26,17 @@ export function renderHtmlNote({ sourcePath, viewPath, originalHtml }) {
   const iframe = `<iframe class="html-note-frame" title="${title}" sandbox="allow-scripts allow-popups" referrerpolicy="no-referrer"`;
 
   return `<!doctype html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" class="note-reading-page" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${title} · 夜读笔记</title>
   <link rel="stylesheet" href="${url("style.css")}">
-  <link rel="stylesheet" href="${url("html-view.css")}?v=outline-math" data-html-note-styles>
+  <link rel="stylesheet" href="${url("html-view.css")}?v=reader-interactions" data-html-note-styles>
   <link rel="stylesheet" href="${url("assets/katex/katex.min.css")}">
-  <link rel="stylesheet" href="${url("effects.css")}?v=reader-sky">
-  <script type="module" src="${url("html-view.js")}?v=outline-math"></script>
-  <script type="module" src="${url("effects.js")}?v=note-performance"></script>
+  <link rel="stylesheet" href="${url("effects.css")}?v=reader-interactions">
+  <script type="module" src="${url("html-view.js")}?v=reader-interactions"></script>
+  <script type="module" src="${url("effects.js")}?v=reader-interactions"></script>
 </head>
 <body class="html-note-reader">
   <a class="skip-link" href="#htmlNoteTitle">跳到笔记</a>
