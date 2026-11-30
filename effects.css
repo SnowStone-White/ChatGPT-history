@@ -39,6 +39,7 @@ html {
   background-color: var(--sky-base);
   scrollbar-color: var(--effect-accent) var(--sky-base);
 }
+.note-reading-page { scroll-behavior: auto; }
 body { position: relative; isolation: isolate; background: var(--sky-base); }
 body::before, body::after {
   content: "";
@@ -66,31 +67,36 @@ body::after {
   opacity: var(--sky-star-opacity);
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-effects="on"] :is(.home-page, .archive-page)::before { animation: aurora-drift 16s ease-in-out infinite alternate; }
-  :root[data-effects="on"] :is(.home-page, .archive-page)::after {
-    animation: stars-drift 24s linear infinite, stars-twinkle 5s ease-in-out infinite alternate;
-  }
-  :root[data-effects="on"] :is(.article-page, .html-note-reader)::after {
+  :root[data-effects="on"] :is(.home-page, .archive-page, .article-page, .html-note-reader)::after {
     /* Leave room for the drift while the browser composites the star layer. */
     inset: -16px;
-    animation: reader-stars-drift 14s ease-in-out infinite alternate;
+    animation: night-stars-drift 14s ease-in-out infinite alternate;
   }
 }
-@keyframes aurora-drift {
-  to { background-position: 64% 0%, 52% 100%, 100% 58%, 0 0; }
-}
-@keyframes stars-drift {
-  to { background-position: 89px -73px, -137px -103px, 239px -191px, -373px 287px; }
-}
-@keyframes stars-twinkle {
-  to { opacity: var(--sky-star-twinkle); }
-}
-@keyframes reader-stars-drift {
+@keyframes night-stars-drift {
   from { transform: translate(-12px, 10px); }
   to { transform: translate(12px, -10px); opacity: var(--sky-star-twinkle); }
 }
 
-:is(.note-toc nav, .html-note-toc ol).resizable-outline-list { max-height: min(52dvh, 28rem); }
+:is(.note-toc nav, .html-note-toc ol).resizable-outline-list {
+  max-height: min(52dvh, 28rem);
+  contain: layout paint;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+@media (max-width: 900px) {
+  [data-enhanced-outline] {
+    position: fixed;
+    z-index: 13;
+    inset-block-start: max(12px, env(safe-area-inset-top));
+    inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+    max-width: 30rem;
+    margin-inline: auto;
+    box-shadow: 0 12px 42px rgb(8 6 21 / 30%);
+  }
+  .note-toc[data-enhanced-outline]:not(:has(details[open])),
+  .html-note-toc[data-enhanced-outline]:not([open]) { display: none; }
+}
 .outline-resize {
   display: grid;
   place-items: center;

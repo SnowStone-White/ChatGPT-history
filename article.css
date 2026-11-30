@@ -13,7 +13,7 @@
   pointer-events: none;
   background: linear-gradient(90deg, var(--accent), var(--cyan));
   transform-origin: left;
-  transform: scaleX(var(--note-progress, 0));
+  transform: scaleX(0);
 }
 
 .note-reader { padding-block-end: 5rem; }
@@ -296,6 +296,12 @@
   background: linear-gradient(90deg, transparent, var(--note-rule), transparent);
 }
 .article-content .katex-display { overflow: auto hidden; padding-block: .3rem; }
+.article-content .katex:has(> math[display="block"]) {
+  display: block;
+  overflow: auto hidden;
+  padding-block: .3rem;
+}
+.article-content .katex > math[display="block"] { width: max-content; min-width: 100%; }
 .article-content .contains-task-list { list-style: none; }
 .article-content .task-list-item > input { margin-inline-end: .35rem; accent-color: var(--accent); }
 .article-content .footnotes {

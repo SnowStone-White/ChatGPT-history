@@ -80,12 +80,15 @@ function decorateNote({ sourcePath, viewPath, notePages, title }) {
       && (topHeadings.length === 1 || titleKey(firstHeading) === titleKey(title)) ? firstHeading : "";
     const hasChapterHeadings = topHeadings.length > (headingTitle ? 1 : 0);
     const headings = [];
+    let mathCount = 0;
     slugger.slug("footnote-label");
     slugger.slug("note-reader-body");
 
     function visit(node, inFlow = false) {
       if (node.type === "element") {
         const classes = node.properties.className;
+        if (Array.isArray(classes) && classes.some(name =>
+          name === "math-inline" || name === "math-display" || name === "language-math")) mathCount++;
         // Exported notes sometimes use single-line delimiters for numbered equations.
         if (Array.isArray(classes) && classes.includes("math-inline") && /(?<!\\)\\tag\*?\s*\{/.test(textOf(node))) {
           node.properties.className = classes.map(name => name === "math-inline" ? "math-display" : name);
@@ -136,7 +139,19 @@ function decorateNote({ sourcePath, viewPath, notePages, title }) {
       children: [{ type: "text", value: title }],
     };
     file.data.headings = headings;
+    file.data.mathCount = mathCount;
   };
+}
+
+function renderNoteMath() {
+  const options = {
+    trust: false,
+    strict: (code) => code === "unicodeTextInMathMode" ? "ignore" : "warn",
+  };
+  const standard = rehypeKatex(options);
+  const compact = rehypeKatex({ ...options, output: "mathml" });
+  // Formula-heavy documents otherwise carry both a MathML tree and a visual HTML tree.
+  return (tree, file) => (file.data.mathCount >= 500 ? compact : standard)(tree, file);
 }
 
 function extractTitleHeading() {
@@ -224,10 +239,7 @@ export async function renderNote({ sourcePath, viewPath, markdown, notePages, la
     .use(remarkMath)
     .use(remarkRehype)
     .use(decorateNote, { sourcePath, viewPath, notePages, title: path.basename(sourcePath, path.extname(sourcePath)) })
-    .use(rehypeKatex, {
-      trust: false,
-      strict: (code) => code === "unicodeTextInMathMode" ? "ignore" : "warn"
-    })
+    .use(renderNoteMath)
     .use(extractTitleHeading)
     .use(partitionLongNote)
     .use(rehypeStringify);
@@ -248,17 +260,17 @@ export async function renderNote({ sourcePath, viewPath, markdown, notePages, la
     ? `<span>更新于 <time datetime="${escapeHtml(lastModified)}">${dateFormat.format(date)}</time></span>` : "";
 
   return `<!doctype html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" class="note-reading-page" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(file.data.title)} · 夜读笔记</title>
   <link rel="stylesheet" href="${relativeUrl(viewPath, "style.css")}">
   <link rel="stylesheet" href="${relativeUrl(viewPath, "assets/katex/katex.min.css")}">
-  <link rel="stylesheet" href="${relativeUrl(viewPath, "article.css")}?v=outline-math">
-  <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}?v=reader-sky">
-  <script type="module" src="${relativeUrl(viewPath, "reader.js")}?v=note-performance"></script>
-  <script type="module" src="${relativeUrl(viewPath, "effects.js")}?v=note-performance"></script>
+  <link rel="stylesheet" href="${relativeUrl(viewPath, "article.css")}?v=reader-interactions">
+  <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}?v=reader-interactions">
+  <script type="module" src="${relativeUrl(viewPath, "reader.js")}?v=reader-interactions"></script>
+  <script type="module" src="${relativeUrl(viewPath, "effects.js")}?v=reader-interactions"></script>
 </head>
 <body class="article-page">
   <a class="skip-link" href="#note-reader-body">跳到正文</a>

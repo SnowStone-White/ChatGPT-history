@@ -114,11 +114,10 @@ function installFrameNavigation(channel) {
   }, { passive: true });
   addEventListener("message", (event) => {
     if (event.source !== parent || event.data?.type !== channel) return;
-    const behavior = event.data.animated && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant";
-    if (event.data.event === "top") scrollTo({ top: 0, behavior });
+    if (event.data.event === "top") scrollTo({ top: 0, behavior: "instant" });
     if (event.data.event === "chapter" && Number.isInteger(event.data.index)) {
       const heading = sections[event.data.index]?.element;
-      if (heading) scrollTo({ top: scrollY + heading.getBoundingClientRect().top - 12, behavior });
+      if (heading) scrollTo({ top: scrollY + heading.getBoundingClientRect().top - 12, behavior: "instant" });
     }
   });
   schedule();
@@ -188,19 +187,21 @@ window.addEventListener("message", (event) => {
   }
 });
 
+const wideOutline = matchMedia("(min-width: 901px)");
+wideOutline.addEventListener("change", () => { outline.open = wideOutline.matches && !outline.hidden; });
+
 outlineList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-chapter]");
   if (!button) return;
-  const animated = document.documentElement.dataset.effects === "on";
-  frame.contentWindow?.postMessage({ type: readingMessage, event: "chapter", animated, index: Number(button.dataset.chapter) }, "*");
-  if (!matchMedia("(min-width: 901px)").matches) {
+  frame.contentWindow?.postMessage({ type: readingMessage, event: "chapter", index: Number(button.dataset.chapter) }, "*");
+  if (!wideOutline.matches) {
     outline.open = false;
-    outline.querySelector("summary").focus({ preventScroll: true });
+    document.querySelector(".reading-tools button")?.focus({ preventScroll: true });
   }
 });
 
-document.addEventListener("notebook-frame-top", (event) => {
-  frame.contentWindow?.postMessage({ type: readingMessage, event: "top", animated: event.detail }, "*");
+document.addEventListener("notebook-frame-top", () => {
+  frame.contentWindow?.postMessage({ type: readingMessage, event: "top" }, "*");
 });
 
 function createThemedDocument(source, themeStyles) {
@@ -249,10 +250,16 @@ async function showNote() {
     }
   }
 
-  if (themedPage) {
+  const enhanced = Boolean(themedPage);
+  let frameUrl;
+  if (enhanced) {
     frameNavigationEnabled = true;
     frame.allow = "clipboard-write *";
-    frame.srcdoc = themedPage;
+    frameUrl = URL.createObjectURL(new Blob([themedPage], { type: "text/html;charset=utf-8" }));
+    frame.src = frameUrl;
+    window.addEventListener("pagehide", (event) => {
+      if (!event.persisted) URL.revokeObjectURL(frameUrl);
+    }, { once: true });
     document.addEventListener("notebook-theme-change", syncTheme);
   } else {
     frame.src = sourceUrl.href;
@@ -261,7 +268,10 @@ async function showNote() {
   frame.addEventListener("load", () => {
     surface.dataset.ready = "";
     status.hidden = true;
-    if (themedPage) syncTheme();
+    if (enhanced) {
+      URL.revokeObjectURL(frameUrl);
+      syncTheme();
+    }
   }, { once: true });
   surface.append(frame);
 }
