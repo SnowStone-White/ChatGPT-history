@@ -180,7 +180,7 @@ function noteRow(file) {
   const directory = file.browsePath.split("/").slice(0, -1).join("/");
   const date = formatDate(file.lastModified);
   const { kind, icon } = file;
-  const separateTab = file.viewPath === file.path;
+  const separateTab = file.viewPath === file.path && file.type !== "html";
   const row = `<li class="note-row">
       <a class="file-link note-link" href="${escapeHtml(siteUrl(file.viewPath))}"${separateTab ? ' target="_blank" rel="noopener noreferrer"' : ""}>
         <span class="note-icon" data-kind="${escapeHtml(file.type)}" aria-hidden="true">${escapeHtml(icon)}</span>
@@ -308,11 +308,14 @@ function renderManifest(manifest, release, cacheLabel) {
   allFiles = manifest.files.map(indexNote);
   filesByOrder.clear();
   hasManifest = true;
-  const original = currentDirectory;
-  while (currentDirectory && !allFiles.some((file) => file.browsePath.startsWith(`${currentDirectory}/`))) {
-    currentDirectory = currentDirectory.split("/").slice(0, -1).join("/");
+  // An older cached index may not contain the category named in a shared URL yet.
+  if (cacheLabel !== "本地缓存" || !archiveParams.has("dir")) {
+    const original = currentDirectory;
+    while (currentDirectory && !allFiles.some((file) => file.browsePath.startsWith(`${currentDirectory}/`))) {
+      currentDirectory = currentDirectory.split("/").slice(0, -1).join("/");
+    }
+    if (currentDirectory !== original) rememberDirectory();
   }
-  if (currentDirectory !== original) rememberDirectory();
   byId("archiveCount").textContent = String(allFiles.length);
   byId("syncStatus").textContent = cacheLabel;
   byId("updateInfo").textContent = formatDate(release.generatedAt, true) || "—";

@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0d1020">
   <title>夜读笔记 · 个人笔记室</title>
   <link rel="stylesheet" href="./style.css?v=reading-polish">
-  <link rel="stylesheet" href="./home.css?v=guide-1">
+  <link rel="stylesheet" href="./home.css?v=guide-notes">
   <link rel="stylesheet" href="./effects.css?v=reading-polish">
 </head>
 <body class="home-page">
@@ -20,7 +20,7 @@
     <nav class="site-nav" aria-label="主导航">
       <a href="./" aria-current="page">首页</a>
       <a href="./archive.html?dir=">档案</a>
-      <a href="./docs/">网站说明</a>
+      <a href="./archive.html?dir=%E7%BD%91%E7%AB%99%E8%AF%B4%E6%98%8E">网站说明</a>
     </nav>
     <div class="header-tools">
       <label class="theme-control">
@@ -71,8 +71,14 @@
     <div class="home-guide">
       <section class="home-intro" id="about" aria-labelledby="about-title">
         <h2 id="about-title">关于这间笔记室</h2>
-        <p>写笔记是我把问题想清楚的方式。这里收录读论文时的疑问、推导里容易跳过的步骤，以及整理后适合公开的技术对话。</p>
-        <a class="home-section-link" href="#collections">按分类浏览 <span aria-hidden="true">↘</span></a>
+        <p>这里收录公开的论文摘记、公式推导和技术对话。Markdown 笔记便于查阅分层标题与公式，HTML 笔记可以在站内阅读，也可以打开原页。</p>
+        <h3>使用方法</h3>
+        <ol class="home-steps">
+          <li><strong>找笔记。</strong>在档案按分类或文件类型筛选，也可以搜索笔记名、路径和扩展名。</li>
+          <li><strong>定位章节。</strong>有文章目录的笔记，可从桌面右侧或手机的「目录」按钮跳转。浏览器返回键可直接回到上一页。</li>
+          <li><strong>查看更新。</strong>首页展示最近整理的笔记，也可以在档案点「检查更新」。</li>
+        </ol>
+        <a class="home-section-link" href="./archive.html?dir=%E7%BD%91%E7%AB%99%E8%AF%B4%E6%98%8E">查看完整网站说明 <span aria-hidden="true">→</span></a>
       </section>
 
       <nav class="home-reading" aria-labelledby="reading-title">
@@ -95,7 +101,7 @@
           <li>
             <a href="./archive.html?dir=&amp;type=html">
               <span class="home-reading-icon" aria-hidden="true">◌</span>
-              <span><strong>公开对话</strong><small>技术提问和讨论存档</small></span>
+              <span><strong>HTML 笔记</strong><small>技术对话存档与网站说明</small></span>
               <span class="home-reading-arrow" aria-hidden="true">→</span>
             </a>
           </li>

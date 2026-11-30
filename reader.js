@@ -36,7 +36,12 @@ let alignmentAttempts = 0;
 let pendingChapter;
 
 function selectFragment() {
-  linkedSection = sectionsByHash.get(location.hash);
+  const section = sectionsByHash.get(location.hash);
+  if (section !== linkedSection) {
+    linkedSection?.heading.removeAttribute("data-reader-target");
+    section?.heading.setAttribute("data-reader-target", "");
+  }
+  linkedSection = section;
   linkedChunk = linkedSection?.heading.closest("[data-note-chunk]");
   if (pendingChapter !== linkedSection) pendingChapter = undefined;
   scheduleUpdate();
@@ -161,12 +166,17 @@ if (outline) {
     const link = event.target.closest("a[href^='#']");
     if (!link || event.defaultPrevented || event.button !== 0
         || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const section = sectionsByHash.get(link.hash);
+    if (section?.link !== link) return;
+    event.preventDefault();
     if (!wide.matches) outline.open = false;
-    pendingChapter = sectionsByHash.get(link.hash);
-    if (link.hash === location.hash) {
-      alignLinkedHeading();
-      scheduleUpdate();
-    }
+    // Keep chapter URLs shareable without adding an entry to Back or Forward.
+    if (link.hash !== location.hash) history.replaceState(history.state, "", link.hash);
+    pendingChapter = section;
+    selectFragment();
+    section.heading.scrollIntoView({ block: "start", behavior: "instant" });
+    section.heading.focus({ preventScroll: true });
+    alignLinkedHeading();
   });
 }
 

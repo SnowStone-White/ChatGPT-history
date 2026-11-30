@@ -14,10 +14,16 @@ const legacyNotes = "FGTCTLC论文笔记";
 const markdownPattern = /\.(?:md|markdown)$/i;
 const htmlPattern = /\.html?$/i;
 const rootProjectFiles = new Set(["index.html", "archive.html", "readme.md"]);
+const guideRedirects = new Map([
+  ["docs/index.html", "notes/网站说明/网站概览.html"],
+  ["docs/design.html", "notes/网站说明/界面与交互设计.html"],
+  ["docs/architecture.html", "notes/网站说明/技术架构与性能.html"],
+  ["docs/publishing.html", "notes/网站说明/笔记维护与发布.html"],
+]);
+const standaloneGuides = new Set(guideRedirects.values());
 const frontendFiles = [
   "index.html", "home.css", "home.js", "archive.html", "script.js", "style.css", "theme.js",
   "release-sync.js", "article.css", "reader.js", "html-view.css", "html-view.js", "effects.js", "effects.css",
-  "docs/index.html", "docs/design.html", "docs/architecture.html", "docs/publishing.html", "docs/docs.css",
 ];
 const adminFiles = ["admin.css", "admin.js", "admin-preview.js"];
 const outputHashes = new Map();
@@ -135,6 +141,26 @@ function copyFrontend() {
   if (fs.existsSync(license)) copyAsset("assets/katex/LICENSE", license);
 }
 
+function writeGuideRedirects(notePages) {
+  for (const [legacyPath, guidePath] of guideRedirects) {
+    if (!notePages.has(guidePath)) continue;
+    const target = path.posix.relative(path.posix.dirname(legacyPath), guidePath)
+      .split("/").map(encodeURIComponent).join("/");
+    writeAsset(legacyPath, `<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="canonical" href="${target}">
+  <title>网站说明 · 夜读笔记</title>
+  <script>location.replace(${JSON.stringify(target)} + location.search + location.hash);</script>
+</head>
+<body><p>网站说明已移入笔记档案。<a href="${target}">打开说明笔记</a></p></body>
+</html>
+`);
+  }
+}
+
 function writeJson(relPath, value) {
   writeAsset(relPath, `${JSON.stringify(value, null, 2)}\n`);
 }
@@ -150,9 +176,13 @@ async function build() {
   const sources = collectFiles();
   const notePages = new Map(sources
     .filter(({ relPath, browsePath }) => browsePath && (markdownPattern.test(relPath) || htmlPattern.test(relPath)))
-    .map(({ relPath }) => [relPath, markdownPattern.test(relPath) ? `read/${relPath}.html` : `view/${relPath}`]));
+    .map(({ relPath }) => {
+      if (standaloneGuides.has(relPath)) return [relPath, relPath];
+      return [relPath, markdownPattern.test(relPath) ? `read/${relPath}.html` : `view/${relPath}`];
+    }));
   prepareOutput();
   copyFrontend();
+  writeGuideRedirects(notePages);
 
   const files = [];
   for (const { relPath, source, browsePath } of sources) {
@@ -167,7 +197,7 @@ async function build() {
       const category = path.posix.dirname(browsePath);
       const page = await renderNote({ sourcePath: relPath, viewPath, markdown, notePages, lastModified, category });
       writeAsset(viewPath, page);
-    } else if (htmlPattern.test(relPath)) {
+    } else if (htmlPattern.test(relPath) && viewPath !== relPath) {
       writeAsset(viewPath, renderHtmlNote({ sourcePath: relPath, viewPath, originalHtml: body.toString("utf8") }));
     }
 
