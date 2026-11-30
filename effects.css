@@ -5,6 +5,16 @@
   --effect-muted: #a5a2ba;
   --effect-accent: #c7afff;
   --mascot-width: clamp(122px, 12.8vw, 190px);
+  --sky-base: #110820;
+  --sky-nebula-near: #7b35bdad;
+  --sky-nebula-far: #4c2387c9;
+  --sky-nebula-rose: #a34dd557;
+  --sky-band: #58279550;
+  --sky-star: #f3e6ff;
+  --sky-star-dim: #bca1f3c5;
+  --sky-star-glow: #ce9cff8c;
+  --sky-star-opacity: .76;
+  --sky-star-twinkle: .93;
 }
 
 :root[data-theme="light"] {
@@ -13,10 +23,23 @@
   --effect-text: #392857;
   --effect-muted: #685d7d;
   --effect-accent: #633eac;
+  --sky-base: #f5effc;
+  --sky-nebula-near: #b99ae9a6;
+  --sky-nebula-far: #cfb7f1c7;
+  --sky-nebula-rose: #e6bcee88;
+  --sky-band: #d7bff499;
+  --sky-star: #714bb7;
+  --sky-star-dim: #815daf9e;
+  --sky-star-glow: #a676cf48;
+  --sky-star-opacity: .49;
+  --sky-star-twinkle: .64;
 }
 
-html { scrollbar-color: var(--effect-accent) var(--page); }
-body { position: relative; isolation: isolate; }
+html {
+  background-color: var(--sky-base);
+  scrollbar-color: var(--effect-accent) var(--sky-base);
+}
+body { position: relative; isolation: isolate; background: var(--sky-base); }
 body::before, body::after {
   content: "";
   position: fixed;
@@ -26,27 +49,36 @@ body::before, body::after {
 }
 body::before {
   background:
-    radial-gradient(ellipse at 18% 18%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 49%),
-    radial-gradient(ellipse at 86% 68%, color-mix(in srgb, var(--cyan) 12%, transparent), transparent 42%);
-  background-size: 135% 135%;
+    radial-gradient(ellipse at 8% 29%, var(--sky-nebula-near), transparent 56%),
+    radial-gradient(ellipse at 92% 61%, var(--sky-nebula-far), transparent 58%),
+    radial-gradient(ellipse at 62% 14%, var(--sky-nebula-rose), transparent 44%),
+    linear-gradient(126deg, transparent 14%, var(--sky-band) 49%, transparent 78%);
+  background-size: 135% 135%, 130% 130%, 115% 132%, 100% 100%;
+  background-position: 0% 25%, 100% 68%, 52% 0%, 0 0;
   background-repeat: no-repeat;
 }
 body::after {
   background:
-    radial-gradient(circle at 26px 38px, var(--accent) 1px, transparent 1.7px) 0 0 / 149px 131px,
-    radial-gradient(circle at 62px 19px, var(--cyan) .75px, transparent 1.45px) 0 0 / 223px 179px;
-  opacity: .17;
+    radial-gradient(circle at 24px 31px, var(--sky-star-dim) .55px, transparent 1.3px) 0 0 / 89px 73px,
+    radial-gradient(circle at 71px 48px, var(--sky-star-dim) .7px, transparent 1.45px) 0 0 / 137px 103px,
+    radial-gradient(circle at 42px 64px, var(--sky-star) 1px, var(--sky-star-glow) 1.6px, transparent 4px) 0 0 / 239px 191px,
+    radial-gradient(circle at 178px 104px, var(--sky-star) 1.3px, var(--sky-star-glow) 2px, transparent 5px) 0 0 / 373px 287px;
+  opacity: var(--sky-star-opacity);
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-effects="on"] body::before { animation: aurora-drift 20s ease-in-out infinite alternate; }
-  :root[data-effects="on"] body::after { animation: stars-drift 30s linear infinite; }
+  :root[data-effects="on"] body::before { animation: aurora-drift 16s ease-in-out infinite alternate; }
+  :root[data-effects="on"] body::after {
+    animation: stars-drift 24s linear infinite, stars-twinkle 5s ease-in-out infinite alternate;
+  }
 }
 @keyframes aurora-drift {
-  from { background-position: 0% 20%, 100% 65%; }
-  to { background-position: 54% 0%, 57% 100%; }
+  to { background-position: 64% 0%, 52% 100%, 100% 58%, 0 0; }
 }
 @keyframes stars-drift {
-  to { background-position: 149px -131px, -223px -179px; }
+  to { background-position: 89px -73px, -137px -103px, 239px -191px, -373px 287px; }
+}
+@keyframes stars-twinkle {
+  to { opacity: var(--sky-star-twinkle); }
 }
 
 .reading-tools {
