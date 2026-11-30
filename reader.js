@@ -27,6 +27,14 @@ let maxScroll = 0;
 let activeLink;
 let frame = 0;
 let needsMeasure = true;
+let linkedSection;
+let linkedChunk;
+
+function selectFragment() {
+  linkedSection = sections.find(section => section.link.hash === location.hash);
+  linkedChunk = linkedSection?.heading.closest("[data-note-chunk]");
+  scheduleUpdate();
+}
 
 function lastBefore(items, line, position) {
   let start = 0;
@@ -68,6 +76,12 @@ function updateReader() {
   } else {
     section = lastBefore(sections, y + readingLine, entry => entry.top);
   }
+  // A linked heading near the end may land below the usual reading line.
+  const box = linkedChunk?.getBoundingClientRect();
+  if (linkedSection && (!box || (box.bottom > 0 && box.top < innerHeight))) {
+    const heading = linkedSection.heading.getBoundingClientRect();
+    if (heading.height > 0 && heading.bottom > 0 && heading.top < innerHeight) section = linkedSection;
+  }
   const nextLink = section?.link;
   if (nextLink === activeLink) return;
   activeLink?.removeAttribute("aria-current");
@@ -104,6 +118,7 @@ if (outline) {
 }
 
 window.addEventListener("scroll", scheduleUpdate, { passive: true });
+window.addEventListener("hashchange", selectFragment);
 window.addEventListener("resize", refreshPositions);
 window.addEventListener("pageshow", refreshPositions);
 if (typeof ResizeObserver === "function") {
@@ -114,4 +129,4 @@ if (typeof ResizeObserver === "function") {
 document.addEventListener("load", event => {
   if (event.target instanceof HTMLImageElement) refreshPositions();
 }, true);
-scheduleUpdate();
+selectFragment();
