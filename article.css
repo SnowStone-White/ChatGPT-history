@@ -336,7 +336,7 @@
 
 @media (min-width: 901px) {
   .note-reader-grid:has(.note-toc) { grid-template-columns: minmax(0, 1fr) minmax(13rem, 17rem); }
-  .note-toc { grid-area: 1 / 2; position: sticky; top: 1.25rem; }
+  .note-toc { grid-area: 1 / 2; position: sticky; top: 1.25rem; z-index: 3; }
   .note-toc nav { max-height: calc(100dvh - 6.5rem); }
   .article-content { grid-area: 1 / 1; }
   .note-masthead h1 { max-width: min(77%, 22em); }
@@ -354,14 +354,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   [data-effects="on"] .note-masthead { animation: notebook-enter .42s cubic-bezier(.2, .7, .3, 1) both; }
-  [data-effects="on"] .article-content :is(h1, h2, h3, h4, h5, h6):target {
-    animation: note-section-focus .8s ease-out;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .note-toc summary::after, .note-toc a { transition: none; }
-}
-@keyframes note-section-focus {
-  from { background-color: var(--accent-wash); }
-  to { background-color: transparent; }
 }

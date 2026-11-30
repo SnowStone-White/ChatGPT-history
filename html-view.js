@@ -11,6 +11,7 @@ const readingMessage = "notebook-html-note-reading";
 const outline = document.querySelector("[data-html-toc]");
 const outlineList = outline.querySelector("ol");
 let frameNavigationEnabled = false;
+let activeOutlineButton;
 
 sourceUrl.search = location.search;
 sourceUrl.hash = location.hash;
@@ -116,8 +117,10 @@ function installFrameNavigation(channel) {
     if (event.source !== parent || event.data?.type !== channel) return;
     if (event.data.event === "top") scrollTo({ top: 0, behavior: "instant" });
     if (event.data.event === "chapter" && Number.isInteger(event.data.index)) {
-      const heading = sections[event.data.index]?.element;
-      if (heading) scrollTo({ top: scrollY + heading.getBoundingClientRect().top - 12, behavior: "instant" });
+      const section = sections[event.data.index];
+      if (!section) return;
+      const top = geometryDirty ? scrollY + section.element.getBoundingClientRect().top : section.top;
+      scrollTo({ top: top - 12, behavior: "instant" });
     }
   });
   schedule();
@@ -173,9 +176,10 @@ window.addEventListener("message", (event) => {
   if (data.event === "progress" && Number.isFinite(data.progress)) {
     document.dispatchEvent(new CustomEvent("notebook-frame-progress", { detail: Math.max(0, Math.min(1, data.progress)) }));
     const active = Number.isInteger(data.active) ? outlineList.children[data.active]?.firstElementChild : null;
-    if (active?.getAttribute("aria-current") !== "location") {
-      outlineList.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    if (active !== activeOutlineButton) {
+      activeOutlineButton?.removeAttribute("aria-current");
       active?.setAttribute("aria-current", "location");
+      activeOutlineButton = active;
     }
   }
   if (data.event === "click" && Number.isFinite(data.x) && Number.isFinite(data.y)) {
@@ -193,6 +197,7 @@ wideOutline.addEventListener("change", () => { outline.open = wideOutline.matche
 outlineList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-chapter]");
   if (!button) return;
+  document.dispatchEvent(new Event("notebook-chapter-jump"));
   frame.contentWindow?.postMessage({ type: readingMessage, event: "chapter", index: Number(button.dataset.chapter) }, "*");
   if (!wideOutline.matches) {
     outline.open = false;

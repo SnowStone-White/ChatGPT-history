@@ -78,6 +78,20 @@ body::after {
   to { transform: translate(12px, -10px); opacity: var(--sky-star-twinkle); }
 }
 
+.chapter-fade {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  block-size: min(50%, 18rem);
+  background: linear-gradient(var(--surface) 18%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.article-page > .chapter-fade {
+  position: fixed;
+  block-size: min(42dvh, 18rem);
+}
+
 :is(.note-toc nav, .html-note-toc ol).resizable-outline-list {
   max-height: min(52dvh, 28rem);
   contain: layout paint;
