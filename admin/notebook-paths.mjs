@@ -11,7 +11,7 @@ export const REQUEST_LIMIT = 25 * 1024 * 1024;
 const NOTE_EXTENSIONS = new Set(["md", "markdown", "html", "htm"]);
 const IMAGE_EXTENSIONS = new Set(["png", "jpeg", "jpg", "webp", "gif", "avif"]);
 const ATTACHMENT_EXTENSIONS = new Set(["pdf", "txt", "csv", "json", "zip"]);
-const ROOT_PROJECT_FILES = new Set(["index.html", "readme.md"]);
+const ROOT_PROJECT_FILES = new Set(["index.html", "archive.html", "readme.md"]);
 const LEGACY_CATEGORY = "FGTCTLC论文笔记";
 const encoder = new TextEncoder();
 

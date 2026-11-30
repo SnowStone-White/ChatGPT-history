@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { renderHtmlNote } from "./render-html-note.mjs";
 import { renderNote } from "./render-note.mjs";
 
 const repoRoot = fs.realpathSync(process.cwd());
@@ -11,8 +12,11 @@ const require = createRequire(import.meta.url);
 const legacyNotes = "FGTCTLC论文笔记";
 const markdownPattern = /\.(?:md|markdown)$/i;
 const htmlPattern = /\.html?$/i;
-const rootProjectFiles = new Set(["index.html", "readme.md"]);
-const frontendFiles = ["index.html", "script.js", "style.css", "release-sync.js", "article.css", "effects.js", "effects.css"];
+const rootProjectFiles = new Set(["index.html", "archive.html", "readme.md"]);
+const frontendFiles = [
+  "index.html", "home.css", "home.js", "archive.html", "script.js", "style.css", "theme.js",
+  "release-sync.js", "article.css", "reader.js", "html-view.css", "html-view.js", "effects.js", "effects.css",
+];
 const adminFiles = ["admin.css", "admin.js", "admin-preview.js"];
 const outputHashes = new Map();
 
@@ -141,8 +145,8 @@ async function build() {
   const [owner, repo] = (process.env.GITHUB_REPOSITORY || "SnowStone-White/ChatGPT-history").split("/");
   const sources = collectFiles();
   const notePages = new Map(sources
-    .filter(({ relPath, browsePath }) => browsePath && markdownPattern.test(relPath))
-    .map(({ relPath }) => [relPath, `read/${relPath}.html`]));
+    .filter(({ relPath, browsePath }) => browsePath && (markdownPattern.test(relPath) || htmlPattern.test(relPath)))
+    .map(({ relPath }) => [relPath, markdownPattern.test(relPath) ? `read/${relPath}.html` : `view/${relPath}`]));
   prepareOutput();
   copyFrontend();
 
@@ -153,10 +157,14 @@ async function build() {
     if (!browsePath) continue;
 
     const viewPath = notePages.get(relPath) || relPath;
-    if (viewPath !== relPath) {
+    const lastModified = git(["--literal-pathspecs", "log", "-1", "--format=%cI", "--", relPath]).trim() || null;
+    if (markdownPattern.test(relPath)) {
       const markdown = body.toString("utf8");
-      const page = await renderNote({ sourcePath: relPath, viewPath, markdown, notePages });
+      const category = path.posix.dirname(browsePath);
+      const page = await renderNote({ sourcePath: relPath, viewPath, markdown, notePages, lastModified, category });
       writeAsset(viewPath, page);
+    } else if (htmlPattern.test(relPath)) {
+      writeAsset(viewPath, renderHtmlNote({ sourcePath: relPath, viewPath, originalHtml: body.toString("utf8") }));
     }
 
     files.push({
@@ -164,7 +172,7 @@ async function build() {
       name: path.posix.basename(relPath),
       type: typeOf(relPath),
       size: body.byteLength,
-      lastModified: git(["--literal-pathspecs", "log", "-1", "--format=%cI", "--", relPath]).trim() || null,
+      lastModified,
       sha,
       viewPath,
       browsePath,
@@ -181,7 +189,7 @@ async function build() {
   writeJson(manifestPath, manifest);
   writeJson("manifest.json", manifest);
   writeJson("version.json", version);
-  console.log(`Built ${files.length} indexed files and ${notePages.size} Markdown reading pages.`);
+  console.log(`Built ${files.length} indexed files and ${notePages.size} reading pages.`);
 }
 
 await build();

@@ -1,18 +1,20 @@
 import { createReleaseSync, VERSION_CHECK_INTERVAL } from "./release-sync.js";
 import { adminUrl } from "./site-config.js";
+import { initializeTheme } from "./theme.js";
 
-const themeKey = "repo-index-theme-mode";
 const directoryKey = "repo-index-dir-path::SnowStone-White/ChatGPT-history";
 const byId = (id) => document.getElementById(id);
 const collectionLinks = byId("collectionLinks");
 const searchInput = byId("searchInput");
 const sortSelect = byId("sortSelect");
 const typeFilter = byId("typeFilter");
-const themeSelect = byId("themeSelect");
 const breadcrumbBar = byId("breadcrumbBar");
 const directoryArea = byId("directoryArea");
 const contentArea = byId("contentArea");
+const directoryView = byId("directoryView");
+const typeView = byId("typeView");
 const viewButtons = document.querySelectorAll("[data-view]");
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const types = {
   html: ["HTML", "<>"],
@@ -25,16 +27,20 @@ const types = {
 };
 
 let allFiles = [];
-let currentDirectory = readSetting(directoryKey) || "";
+let currentDirectory = new URL(location.href).searchParams.get("dir") ?? readSetting(directoryKey) ?? "";
 let activeView = "directory";
 let hasManifest = false;
+let panelAnimation;
 
 function readSetting(key) {
   try { return localStorage.getItem(key); } catch { return null; }
 }
 
-function writeSetting(key, value) {
-  try { localStorage.setItem(key, value); } catch {}
+function rememberDirectory() {
+  try { localStorage.setItem(directoryKey, currentDirectory); } catch {}
+  const url = new URL(location.href);
+  url.searchParams.set("dir", currentDirectory);
+  if (url.href !== location.href) history.replaceState(history.state, "", url);
 }
 
 function escapeHtml(value) {
@@ -186,8 +192,8 @@ function renderTypes(files) {
 
 function renderLibrary() {
   renderBreadcrumb();
-  byId("directoryView").hidden = activeView !== "directory";
-  byId("typeView").hidden = activeView !== "type";
+  directoryView.hidden = activeView !== "directory";
+  typeView.hidden = activeView !== "type";
   viewButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.view === activeView)));
   if (!hasManifest) return;
   const files = filesInView();
@@ -195,12 +201,24 @@ function renderLibrary() {
   else renderDirectory(files);
 }
 
+function switchLibrary() {
+  panelAnimation?.cancel();
+  renderLibrary();
+  if (!hasManifest || reducedMotion.matches || document.documentElement.dataset.effects !== "on") return;
+  const panel = activeView === "type" ? typeView : directoryView;
+  panelAnimation = panel.animate?.([
+    { opacity: .6, transform: "translateY(7px)" },
+    { opacity: 1, transform: "translateY(0)" },
+  ], { duration: 250, easing: "cubic-bezier(.2, .7, .3, 1)" });
+}
+
 function changeDirectory(path) {
+  if (currentDirectory === path && activeView === "directory") return;
   currentDirectory = path;
   activeView = "directory";
-  writeSetting(directoryKey, path);
+  rememberDirectory();
   renderCollections();
-  renderLibrary();
+  switchLibrary();
   const active = Array.from(document.querySelectorAll(".collection-button")).find(
     (button) => button.dataset.directory === currentDirectory.split("/")[0]
   );
@@ -219,7 +237,7 @@ function renderManifest(manifest, release, cacheLabel) {
   while (currentDirectory && !allFiles.some((file) => file.browsePath.startsWith(`${currentDirectory}/`))) {
     currentDirectory = currentDirectory.split("/").slice(0, -1).join("/");
   }
-  if (currentDirectory !== original) writeSetting(directoryKey, currentDirectory);
+  if (currentDirectory !== original) rememberDirectory();
   byId("archiveCount").textContent = String(allFiles.length);
   byId("syncStatus").textContent = cacheLabel;
   byId("updateInfo").textContent = formatDate(release.generatedAt, true) || "—";
@@ -258,21 +276,7 @@ function checkWhileVisible() {
   if (document.visibilityState === "visible") releases.check();
 }
 
-const themeModes = ["dark", "light", "auto"];
-const preferredMode = readSetting(themeKey);
-const initialMode = themeModes.includes(preferredMode) ? preferredMode : "dark";
-function applyTheme(mode) {
-  const isDay = new Date().getHours() >= 7 && new Date().getHours() < 19;
-  document.documentElement.dataset.theme = mode === "auto" ? (isDay ? "light" : "dark") : mode;
-}
-
-themeSelect.value = initialMode;
-if (!preferredMode) writeSetting(themeKey, initialMode);
-applyTheme(initialMode);
-themeSelect.addEventListener("change", () => {
-  writeSetting(themeKey, themeSelect.value);
-  applyTheme(themeSelect.value);
-});
+initializeTheme();
 
 if (adminUrl) {
   byId("manageLink").href = adminUrl;
@@ -280,12 +284,14 @@ if (adminUrl) {
 }
 [collectionLinks, breadcrumbBar, directoryArea].forEach((element) => element.addEventListener("click", directoryClicked));
 viewButtons.forEach((button) => button.addEventListener("click", () => {
+  if (activeView === button.dataset.view) return;
   activeView = button.dataset.view;
-  renderLibrary();
+  switchLibrary();
 }));
 searchInput.addEventListener("input", renderLibrary);
-typeFilter.addEventListener("change", renderLibrary);
-sortSelect.addEventListener("change", renderLibrary);
+typeFilter.addEventListener("change", switchLibrary);
+sortSelect.addEventListener("change", switchLibrary);
+reducedMotion.addEventListener("change", () => panelAnimation?.cancel());
 byId("refreshBtn").addEventListener("click", () => releases.check({ force: true }));
 document.addEventListener("visibilitychange", checkWhileVisible);
 window.addEventListener("focus", checkWhileVisible);

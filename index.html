@@ -3,14 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="SnowStone 的学习笔记与公开对话存档">
+  <meta name="description" content="SnowStone 的学习笔记、研究随想与公开对话存档">
   <meta name="theme-color" content="#0d1020">
   <title>夜读笔记 · SnowStone</title>
   <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./effects.css?v=mascot-2">
+  <link rel="stylesheet" href="./home.css">
+  <link rel="stylesheet" href="./effects.css?v=mascot-3">
 </head>
-<body>
-  <a class="skip-link" href="#archive">跳到笔记档案</a>
+<body class="home-page">
+  <a class="skip-link" href="#homeMain">跳到主页内容</a>
   <header class="site-header">
     <a class="brand" href="./" aria-label="夜读笔记首页">
       <span class="brand-mark" aria-hidden="true">✦</span>
@@ -18,7 +19,7 @@
     </a>
     <nav class="site-nav" aria-label="主导航">
       <a href="./" aria-current="page">首页</a>
-      <a href="#archive">档案</a>
+      <a href="./archive.html?dir=">档案</a>
       <a class="nav-github" href="https://github.com/SnowStone-White/ChatGPT-history" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
     <div class="header-tools">
@@ -34,83 +35,39 @@
     </div>
   </header>
 
-  <main class="site-main">
-    <section class="hero" aria-labelledby="hero-title">
+  <main class="site-main home-main" id="homeMain">
+    <section class="hero home-hero" aria-labelledby="hero-title">
       <img class="hero-image" src="./assets/night-archive.webp" width="2172" height="724" fetchpriority="high" alt="">
       <div class="hero-starlight" aria-hidden="true"><span></span><span></span><span></span></div>
       <div class="hero-content">
-        <p class="hero-author"><span aria-hidden="true"></span>SNOWSTONE'S NOTEBOOK</p>
+        <p class="hero-author"><span aria-hidden="true"></span>SNOWSTONE’S NOTEBOOK</p>
         <h1 id="hero-title">夜读笔记<span>。</span></h1>
         <p class="hero-description">学习笔记、研究随想与公开对话存档。</p>
-        <a class="hero-button" href="#archive">浏览档案 <span aria-hidden="true">↓</span></a>
-      </div>
-    </section>
-
-    <section class="archive" id="archive" aria-labelledby="archive-title">
-      <div class="archive-heading">
-        <div class="archive-title">
-          <span class="archive-mark" aria-hidden="true">✦</span>
-          <h2 id="archive-title">笔记档案</h2>
-        </div>
-        <p><strong id="archiveCount">—</strong> 份资料</p>
-      </div>
-
-      <div class="archive-layout">
-        <aside class="archive-rail" aria-label="档案导航">
-          <section class="collection-card" aria-labelledby="collection-title">
-            <h3 id="collection-title">分类</h3>
-            <nav id="collectionLinks" aria-label="笔记分类"></nav>
-          </section>
-          <section class="sync-card" aria-label="同步状态">
-            <div class="sync-heading">
-              <span class="status-dot" id="pushIndicator" aria-hidden="true"></span>
-              <strong id="pushStatus">正在连接</strong>
-            </div>
-            <p id="syncStatus" role="status">正在检查版本…</p>
-            <p class="sync-date"><span>更新</span> <time id="updateInfo">—</time></p>
-            <button id="refreshBtn" class="text-button" type="button">检查更新</button>
-          </section>
-        </aside>
-
-        <div class="library">
-          <div class="toolbar">
-            <label class="search-box">
-              <span class="search-icon" aria-hidden="true"></span>
-              <input id="searchInput" type="search" placeholder="搜索笔记名、路径、扩展名" aria-label="搜索笔记">
-            </label>
-            <select id="typeFilter" aria-label="文件类型">
-              <option value="all">全部类型</option>
-              <option value="html">HTML</option>
-              <option value="pdf">PDF</option>
-              <option value="image">图片</option>
-              <option value="text">文本 / Markdown / JSON</option>
-              <option value="code">代码 / 脚本</option>
-              <option value="archive">压缩包</option>
-              <option value="other">其他</option>
-            </select>
-            <select id="sortSelect" aria-label="排序">
-              <option value="time-desc">最近更新</option>
-              <option value="time-asc">最早更新</option>
-              <option value="name-asc">按名称排序</option>
-            </select>
-          </div>
-          <div class="library-heading">
-            <div class="location" id="breadcrumbBar" aria-label="当前位置"><span aria-current="page">全部笔记</span></div>
-            <div class="view-switch" role="group" aria-label="浏览方式">
-              <button type="button" data-view="directory" aria-pressed="true">目录</button>
-              <button type="button" data-view="type" aria-pressed="false">类型</button>
-            </div>
-          </div>
-
-          <div id="directoryView">
-            <div id="directoryArea"><p class="empty">正在读取笔记…</p></div>
-          </div>
-          <div id="typeView" hidden>
-            <div id="contentArea"></div>
-          </div>
+        <div class="home-actions">
+          <a class="hero-button" href="./archive.html?dir=">浏览笔记档案 <span aria-hidden="true">→</span></a>
+          <a class="home-secondary" href="#latest">最近更新 <span aria-hidden="true">↓</span></a>
         </div>
       </div>
     </section>
+
+    <p class="home-status" id="homeStatus" role="status">正在读取笔记目录…</p>
+    <div class="home-shelves">
+      <section class="home-latest" id="latest" aria-labelledby="latest-title">
+        <div class="home-section-heading">
+          <h2 id="latest-title"><span aria-hidden="true">✦</span> 最近更新</h2>
+          <a class="home-section-link" href="./archive.html?dir=">查看全部 <span aria-hidden="true">→</span></a>
+        </div>
+        <ol class="home-notes" id="recentNotes"></ol>
+      </section>
+
+      <section class="home-collections" aria-labelledby="collections-title">
+        <div class="home-section-heading">
+          <h2 id="collections-title">按分类浏览</h2>
+          <p id="collectionSummary" hidden></p>
+        </div>
+        <ul class="home-collection-list" id="homeCollections"></ul>
+      </section>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -132,7 +89,7 @@
     </div>
   </aside>
 
-  <script type="module" src="./script.js"></script>
+  <script type="module" src="./home.js"></script>
   <script type="module" src="./effects.js?v=mascot-2"></script>
 </body>
 </html>

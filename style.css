@@ -198,18 +198,21 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .hero-button:hover { background: #d3c7ff; }
 .hero-button span { font-size: 16px; line-height: 1; }
 
-.archive { margin-top: 35px; scroll-margin-top: 18px; }
+.archive { margin-top: 28px; scroll-margin-top: 18px; }
 .archive-heading {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding-inline: 2px;
-  margin-bottom: 15px;
+  padding: 21px clamp(16px, 3vw, 32px);
+  margin-bottom: 19px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 12% 0, var(--accent-wash), transparent 75%), var(--surface);
 }
-.archive-title { display: flex; align-items: center; gap: 10px; }
-.archive-mark { color: var(--accent); font-size: 19px; }
-.archive-heading h2 { font-size: clamp(22px, 3vw, 30px); font-weight: 760; margin: 0; letter-spacing: -.03em; }
+.archive-title { display: flex; align-items: center; gap: 13px; }
+.archive-mark { color: var(--accent); font-size: clamp(18px, 2vw, 24px); }
+.archive-heading h1 { font: 760 clamp(27px, 4vw, 42px)/1.2 "Noto Serif SC", "Songti SC", "SimSun", serif; margin: 0; letter-spacing: -.03em; }
 .archive-heading p { margin: 0; color: var(--muted); font-size: 13px; white-space: nowrap; }
 .archive-heading strong { color: var(--accent-text); font: 650 14px/1 var(--mono); }
 
@@ -217,7 +220,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .archive-rail { display: grid; gap: 13px; min-width: 0; }
 .collection-card, .sync-card, .library { background: var(--surface); border: 1px solid var(--line); border-radius: 15px; }
 .collection-card { padding: 15px 11px 11px; }
-.collection-card h3 { margin: 0 9px 11px; font-size: 14px; }
+.collection-card h2 { margin: 0 9px 11px; font-size: 14px; }
 .collection-card nav { display: grid; gap: 3px; }
 .collection-button {
   width: 100%;
@@ -333,6 +336,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 .view-switch [aria-pressed="true"] { background: var(--accent-wash); color: var(--accent-text); }
 
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-effects="on"] .view-switch button {
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+}
+
 .note-list { list-style: none; margin: 0; padding: 0; }
 .note-row + .note-row { border-top: 1px solid var(--line); }
 .note-link {
@@ -425,6 +434,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .site-header, .site-main, .site-footer { width: calc(100% - 28px); }
   .site-header { grid-template-columns: 1fr auto; }
   .site-nav { display: none; }
+  :is(.home-page, .archive-page) .site-header { row-gap: 3px; padding-block: 10px 5px; }
+  :is(.home-page, .archive-page) .site-nav { display: flex; grid-column: 1 / -1; grid-row: 2; }
   .header-tools { gap: 6px; }
   .hero { min-height: 292px; border-radius: 15px; align-items: end; }
   .hero-image { object-position: 75% 50%; }
@@ -438,13 +449,13 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .hero h1 { font-size: clamp(40px, 10vw, 58px); }
   .hero-description { margin: 7px 0 13px; }
   .hero-button { padding: 5px 10px; }
-  .archive { margin-top: 25px; }
+  .archive { margin-top: 15px; }
   .archive-heading { margin-bottom: 10px; }
   .archive-layout { display: flex; flex-direction: column; gap: 10px; }
   .archive-rail { display: contents; }
   .collection-card, .library, .sync-card { width: 100%; }
   .collection-card { padding: 8px 9px; }
-  .collection-card h3 { margin: 0 2px 5px; }
+  .collection-card h2 { margin: 0 2px 5px; }
   .collection-card nav { display: flex; flex-wrap: wrap; gap: 4px; }
   .collection-button { width: auto; min-height: 34px; padding: 4px 6px; gap: 4px; }
   .sync-card { order: 2; }
