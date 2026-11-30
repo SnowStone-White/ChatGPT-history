@@ -123,6 +123,7 @@ function copyFrontend() {
 
   const katexDist = path.dirname(require.resolve("katex"));
   copyAsset("assets/katex/katex.min.css", path.join(katexDist, "katex.min.css"));
+  copyAsset("assets/katex/katex.mjs", path.join(katexDist, "katex.mjs"));
   const fonts = path.join(katexDist, "fonts");
   for (const font of fs.readdirSync(fonts)) {
     copyAsset(`assets/katex/fonts/${font}`, path.join(fonts, font));

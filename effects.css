@@ -70,6 +70,11 @@ body::after {
   :root[data-effects="on"] :is(.home-page, .archive-page)::after {
     animation: stars-drift 24s linear infinite, stars-twinkle 5s ease-in-out infinite alternate;
   }
+  :root[data-effects="on"] :is(.article-page, .html-note-reader)::after {
+    /* Leave room for the drift while the browser composites the star layer. */
+    inset: -16px;
+    animation: reader-stars-drift 14s ease-in-out infinite alternate;
+  }
 }
 @keyframes aurora-drift {
   to { background-position: 64% 0%, 52% 100%, 100% 58%, 0 0; }
@@ -79,6 +84,10 @@ body::after {
 }
 @keyframes stars-twinkle {
   to { opacity: var(--sky-star-twinkle); }
+}
+@keyframes reader-stars-drift {
+  from { transform: translate(-12px, 10px); }
+  to { transform: translate(12px, -10px); opacity: var(--sky-star-twinkle); }
 }
 
 :is(.note-toc nav, .html-note-toc ol).resizable-outline-list { max-height: min(52dvh, 28rem); }

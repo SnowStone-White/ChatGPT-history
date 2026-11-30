@@ -57,6 +57,13 @@ function textOf(node) {
   return (node.children || []).map(textOf).join("");
 }
 
+function outlineContent(node) {
+  if (node.type === "text") return [node];
+  if (node.tagName === "img") return [{ type: "text", value: node.properties.alt || "" }];
+  if (node.tagName === "span" && node.properties.className?.includes("katex")) return [node];
+  return (node.children || []).flatMap(outlineContent);
+}
+
 function titleKey(value) {
   return value.trim().replace(/^ChatGPT\s*-\s*/i, "").replace(/[\s_]+/g, " ").toLowerCase();
 }
@@ -90,7 +97,7 @@ function decorateNote({ sourcePath, viewPath, notePages, title }) {
           if (node !== leading || !headingTitle) {
             const level = Number(node.tagName[1]);
             node.tagName = `h${Math.min(6, level + Number(hasChapterHeadings))}`;
-            if (inFlow && heading) headings.push({ level, label: heading, id: node.properties.id });
+            if (inFlow && heading) headings.push({ level, node, id: node.properties.id });
           }
         }
 
@@ -196,8 +203,8 @@ function renderToc(headings) {
 
   function renderList(items) {
     if (!items.length) return "";
-    return `<ul>${items.map(({ label, id, children }) =>
-      `<li><a href="#${escapeHtml(encodeURIComponent(id))}">${escapeHtml(label)}</a>${renderList(children)}</li>`
+    return `<ul>${items.map(({ labelHtml, id, children }) =>
+      `<li><a href="#${escapeHtml(encodeURIComponent(id))}">${labelHtml}</a>${renderList(children)}</li>`
     ).join("")}</ul>`;
   }
 
@@ -226,6 +233,11 @@ export async function renderNote({ sourcePath, viewPath, markdown, notePages, la
     .use(rehypeStringify);
   const file = await processor.process({ value: markdown, path: sourcePath });
   const heading = processor.stringify({ type: "root", children: [file.data.titleHeading] });
+  const outline = file.data.headings.map(({ level, node, id }) => ({
+    level,
+    id,
+    labelHtml: processor.stringify({ type: "root", children: outlineContent(node) }),
+  }));
   const homeUrl = relativeUrl(viewPath, "index.html");
   const archiveUrl = relativeUrl(viewPath, "archive.html");
   const folder = category ?? sourcePath.split("/").slice(0, -1).join("/");
@@ -243,8 +255,8 @@ export async function renderNote({ sourcePath, viewPath, markdown, notePages, la
   <title>${escapeHtml(file.data.title)} · 夜读笔记</title>
   <link rel="stylesheet" href="${relativeUrl(viewPath, "style.css")}">
   <link rel="stylesheet" href="${relativeUrl(viewPath, "assets/katex/katex.min.css")}">
-  <link rel="stylesheet" href="${relativeUrl(viewPath, "article.css")}?v=note-performance">
-  <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}?v=note-performance">
+  <link rel="stylesheet" href="${relativeUrl(viewPath, "article.css")}?v=outline-math">
+  <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}?v=reader-sky">
   <script type="module" src="${relativeUrl(viewPath, "reader.js")}?v=note-performance"></script>
   <script type="module" src="${relativeUrl(viewPath, "effects.js")}?v=note-performance"></script>
 </head>
@@ -285,7 +297,7 @@ export async function renderNote({ sourcePath, viewPath, markdown, notePages, la
       <div class="note-orbit" aria-hidden="true"><i></i><b>✦</b><span>·</span></div>
     </header>
     <div class="note-reader-grid">
-      ${renderToc(file.data.headings)}
+      ${renderToc(outline)}
       <article class="article-content" id="note-reader-body" tabindex="-1">${String(file)}</article>
     </div>
     <footer class="note-reader-footer"><a href="${archiveUrl}">← 返回档案</a></footer>

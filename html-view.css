@@ -88,6 +88,7 @@
   overflow-wrap: anywhere;
   font-size: 13px;
 }
+.html-note-toc .katex { font-size: 1em; }
 .html-note-toc :is(button:hover, button[aria-current="location"]) {
   color: var(--accent-text);
   background: var(--accent-wash);
