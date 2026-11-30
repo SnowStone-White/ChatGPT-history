@@ -1,90 +1,120 @@
-<!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>笔记目录</title>
-  <link rel="stylesheet" href="./style.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="SnowStone 的学习笔记与公开对话存档">
+  <meta name="theme-color" content="#0d1020">
+  <title>夜读笔记 · SnowStone</title>
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <div class="container">
-    <div class="hero">
-      <div class="hero-top">
-        <div>
-          <h1>笔记目录</h1>
-        </div>
-
-        <div class="theme-panel">
-          <label for="themeSelect" class="theme-label">主题</label>
-          <select id="themeSelect" class="theme-select">
-            <option value="auto">自动</option>
-            <option value="light">浅色</option>
-            <option value="dark">深色</option>
-          </select>
-        </div>
-      </div>
+  <a class="skip-link" href="#archive">跳到笔记档案</a>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="夜读笔记首页">
+      <span class="brand-mark" aria-hidden="true">✦</span>
+      <span>SnowStone<span class="brand-caption">夜读笔记</span></span>
+    </a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="./" aria-current="page">首页</a>
+      <a href="#archive">档案</a>
+      <a class="nav-github" href="https://github.com/SnowStone-White/ChatGPT-history" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+    <div class="header-tools">
+      <label class="theme-control">
+        <span aria-hidden="true">◐</span>
+        <select id="themeSelect" aria-label="外观">
+          <option value="auto">自动</option>
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+        </select>
+      </label>
+      <a class="manage-link" id="manageLink" href="./manage/">管理笔记 <span aria-hidden="true">↗</span></a>
     </div>
+  </header>
 
-    <div class="card">
-      <div class="toolbar">
-        <input id="searchInput" type="search" aria-label="搜索笔记" placeholder="搜索文件名、路径、扩展名..." />
-        <select id="sortSelect" aria-label="排序">
-          <option value="name-asc">按名字排序（A → Z）</option>
-          <option value="time-desc">按时间排序（新 → 旧）</option>
-          <option value="time-asc">按时间排序（旧 → 新）</option>
-        </select>
-        <select id="typeFilter" aria-label="文件类型">
-          <option value="all">全部类型</option>
-          <option value="html">HTML</option>
-          <option value="pdf">PDF</option>
-          <option value="image">图片</option>
-          <option value="text">文本/Markdown/JSON</option>
-          <option value="code">代码/脚本</option>
-          <option value="archive">压缩包</option>
-          <option value="other">其他</option>
-        </select>
-        <button id="refreshBtn" type="button">检查更新</button>
+  <main class="site-main">
+    <section class="hero" aria-labelledby="hero-title">
+      <img class="hero-image" src="./assets/night-archive.webp" width="2172" height="724" fetchpriority="high" alt="">
+      <div class="hero-content">
+        <p class="hero-author"><span aria-hidden="true"></span>SNOWSTONE'S NOTEBOOK</p>
+        <h1 id="hero-title">夜读笔记<span>。</span></h1>
+        <p class="hero-description">学习笔记、研究随想与公开对话存档。</p>
+        <a class="hero-button" href="#archive">浏览档案 <span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+
+    <section class="archive" id="archive" aria-labelledby="archive-title">
+      <div class="archive-heading">
+        <div class="archive-title">
+          <span class="archive-mark" aria-hidden="true">✦</span>
+          <h2 id="archive-title">笔记档案</h2>
+        </div>
+        <p><strong id="archiveCount">—</strong> 份资料</p>
       </div>
 
-      <div class="statusbar">
-        <div>仓库：<strong id="repoInfo">加载中...</strong></div>
-        <div>分支：<strong id="branchInfo">-</strong></div>
-        <div>文件数：<strong id="countInfo">0</strong></div>
-        <div>缓存：<strong id="cacheInfo">未命中</strong></div>
-        <div>更新时间：<strong id="updateInfo">-</strong></div>
-        <div>当前版本：<strong id="versionInfo">-</strong></div>
-        <div>同步：<strong id="syncStatus" role="status">检查中…</strong></div>
-        <div>推送：<strong id="pushStatus">连接中…</strong></div>
-      </div>
+      <div class="archive-layout">
+        <aside class="archive-rail" aria-label="档案导航">
+          <section class="collection-card" aria-labelledby="collection-title">
+            <h3 id="collection-title">分类</h3>
+            <nav id="collectionLinks" aria-label="笔记分类"></nav>
+          </section>
+          <section class="sync-card" aria-label="同步状态">
+            <div class="sync-heading">
+              <span class="status-dot" id="pushIndicator" aria-hidden="true"></span>
+              <strong id="pushStatus">正在连接</strong>
+            </div>
+            <p id="syncStatus" role="status">正在检查版本…</p>
+            <p class="sync-date"><span>更新</span> <time id="updateInfo">—</time></p>
+            <button id="refreshBtn" class="text-button" type="button">检查更新</button>
+          </section>
+        </aside>
 
-      <!-- 目录浏览模块：优先显示 -->
-      <section class="dir-section">
-        <div class="section-header">
-          <h2>🗂️ 文件目录浏览</h2>
-          <div class="section-actions">
-            <button id="goRootBtn" type="button" class="mini-btn">返回根目录</button>
-            <button id="goParentBtn" type="button" class="mini-btn">返回上级</button>
+        <div class="library">
+          <div class="toolbar">
+            <label class="search-box">
+              <span class="search-icon" aria-hidden="true"></span>
+              <input id="searchInput" type="search" placeholder="搜索笔记名、路径、扩展名" aria-label="搜索笔记">
+            </label>
+            <select id="typeFilter" aria-label="文件类型">
+              <option value="all">全部类型</option>
+              <option value="html">HTML</option>
+              <option value="pdf">PDF</option>
+              <option value="image">图片</option>
+              <option value="text">文本 / Markdown / JSON</option>
+              <option value="code">代码 / 脚本</option>
+              <option value="archive">压缩包</option>
+              <option value="other">其他</option>
+            </select>
+            <select id="sortSelect" aria-label="排序">
+              <option value="time-desc">最近更新</option>
+              <option value="time-asc">最早更新</option>
+              <option value="name-asc">按名称排序</option>
+            </select>
+          </div>
+          <div class="library-heading">
+            <div class="location" id="breadcrumbBar" aria-label="当前位置"><span aria-current="page">全部笔记</span></div>
+            <div class="view-switch" role="group" aria-label="浏览方式">
+              <button type="button" data-view="directory" aria-pressed="true">目录</button>
+              <button type="button" data-view="type" aria-pressed="false">类型</button>
+            </div>
+          </div>
+
+          <div id="directoryView">
+            <div id="directoryArea"><p class="empty">正在读取笔记…</p></div>
+          </div>
+          <div id="typeView" hidden>
+            <div id="contentArea"></div>
           </div>
         </div>
+      </div>
+    </section>
+  </main>
 
-        <div id="breadcrumbBar" class="breadcrumb-bar"></div>
-        <div id="directoryArea">
-          <div class="empty">正在读取目录…</div>
-        </div>
-      </section>
-
-      <!-- 类型浏览模块：保留原功能，放在下面 -->
-      <section class="type-section">
-        <div class="section-header">
-          <h2>📚 按文件类别查看</h2>
-        </div>
-        <div id="contentArea">
-          <div id="status" class="empty">正在读取仓库文件…</div>
-        </div>
-      </section>
-
-    </div>
-  </div>
+  <footer class="site-footer">
+    <span>✦ <span>SnowStone · 夜读笔记</span></span>
+    <a href="https://github.com/SnowStone-White/ChatGPT-history" target="_blank" rel="noopener noreferrer"><span id="versionInfo">源代码</span> ↗</a>
+  </footer>
 
   <script type="module" src="./script.js"></script>
 </body>

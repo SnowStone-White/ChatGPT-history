@@ -1,456 +1,294 @@
 import { createReleaseSync, VERSION_CHECK_INTERVAL } from "./release-sync.js";
+import { adminUrl } from "./site-config.js";
 
-const owner = "SnowStone-White";
-const repo = "ChatGPT-history";
-const fallbackBranch = "main";
+const themeKey = "repo-index-theme-mode";
+const directoryKey = "repo-index-dir-path::SnowStone-White/ChatGPT-history";
+const byId = (id) => document.getElementById(id);
+const collectionLinks = byId("collectionLinks");
+const searchInput = byId("searchInput");
+const sortSelect = byId("sortSelect");
+const typeFilter = byId("typeFilter");
+const themeSelect = byId("themeSelect");
+const breadcrumbBar = byId("breadcrumbBar");
+const directoryArea = byId("directoryArea");
+const contentArea = byId("contentArea");
+const viewButtons = document.querySelectorAll("[data-view]");
 
-const DIR_PATH_KEY = `repo-index-dir-path::${owner}/${repo}`;
-const THEME_KEY = "repo-index-theme-mode";
-
-const repoInfoEl = document.getElementById("repoInfo");
-const branchInfoEl = document.getElementById("branchInfo");
-const countInfoEl = document.getElementById("countInfo");
-const cacheInfoEl = document.getElementById("cacheInfo");
-const updateInfoEl = document.getElementById("updateInfo");
-const versionInfoEl = document.getElementById("versionInfo");
-
-const contentAreaEl = document.getElementById("contentArea");
-const directoryAreaEl = document.getElementById("directoryArea");
-const breadcrumbBarEl = document.getElementById("breadcrumbBar");
-const goRootBtnEl = document.getElementById("goRootBtn");
-const goParentBtnEl = document.getElementById("goParentBtn");
-
-const searchInputEl = document.getElementById("searchInput");
-const sortSelectEl = document.getElementById("sortSelect");
-const typeFilterEl = document.getElementById("typeFilter");
-const refreshBtnEl = document.getElementById("refreshBtn");
-const themeSelectEl = document.getElementById("themeSelect");
-
-const syncStatusEl = document.getElementById("syncStatus");
-const pushStatusEl = document.getElementById("pushStatus");
+const types = {
+  html: ["HTML", "<>"],
+  pdf: ["PDF", "PDF"],
+  image: ["图片", "IMG"],
+  text: ["文本", "TXT"],
+  code: ["代码", "{}"],
+  archive: ["压缩包", "ZIP"],
+  other: ["其他", "···"],
+};
 
 let allFiles = [];
-let currentDirPath = "";
+let currentDirectory = readSetting(directoryKey) || "";
+let activeView = "directory";
+let hasManifest = false;
 
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, (s) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  }[s]));
+function readSetting(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
 }
 
-function formatBytes(bytes) {
-  const n = Number(bytes || 0);
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MB`;
-  return `${(n / 1024 / 1024 / 1024).toFixed(1)} GB`;
+function writeSetting(key, value) {
+  try { localStorage.setItem(key, value); } catch {}
 }
 
-function formatDate(dateStr) {
-  if (!dateStr) return "-";
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return "-";
-  return d.toLocaleString("zh-CN", { hour12: false });
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (symbol) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[symbol]);
 }
 
-function getExtension(path) {
-  const name = path.split("/").pop() || "";
-  const idx = name.lastIndexOf(".");
-  return idx >= 0 ? name.slice(idx + 1).toLowerCase() : "";
+function siteUrl(path) {
+  return new URL(path.split("/").map(encodeURIComponent).join("/"), new URL("./", import.meta.url)).href;
 }
 
-function getGroupLabel(type) {
-  const map = {
-    html: "🌐 HTML 页面",
-    pdf: "📕 PDF 文档",
-    image: "🖼️ 图片文件",
-    text: "📄 文本 / Markdown / JSON",
-    code: "💻 代码 / 脚本",
-    archive: "🗜️ 压缩包",
-    other: "📦 其他文件"
-  };
-  return map[type] || "📦 其他文件";
+function formatDate(value, displayTime = false) {
+  const date = new Date(value || "");
+  if (Number.isNaN(date.getTime())) return "";
+  return displayTime
+    ? date.toLocaleString("zh-CN", { hour12: false })
+    : date.toLocaleDateString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit" }).replaceAll("/", ".");
 }
 
-function getIcon(type) {
-  const map = {
-    html: "🌐",
-    pdf: "📕",
-    image: "🖼️",
-    text: "📄",
-    code: "💻",
-    archive: "🗜️",
-    other: "📦"
-  };
-  return map[type] || "📦";
+function extension(path) {
+  return path.match(/\.([^./]+)$/)?.[1].toLowerCase() || "";
 }
 
-function toPagesUrl(path) {
-  const base = location.pathname.endsWith("/")
-    ? location.pathname
-    : location.pathname.replace(/\/[^/]*$/, "/");
-  return base + path.split("/").map(encodeURIComponent).join("/");
+function noteKind(file) {
+  if (["md", "markdown"].includes(extension(file.path))) return ["Markdown", "MD"];
+  return types[file.type] || types.other;
 }
 
-function getAutoThemeByTime() {
-  const hour = new Date().getHours();
-  return (hour >= 19 || hour < 7) ? "dark" : "light";
-}
-
-function applyTheme(mode) {
-  const actualTheme = mode === "auto" ? getAutoThemeByTime() : mode;
-  document.documentElement.setAttribute("data-theme", actualTheme);
-}
-
-function initTheme() {
-  let savedMode = "auto";
-  try {
-    savedMode = localStorage.getItem(THEME_KEY) || "auto";
-  } catch {}
-  themeSelectEl.value = savedMode;
-  applyTheme(savedMode);
-}
-
-function bindThemeEvents() {
-  themeSelectEl.addEventListener("change", () => {
-    const mode = themeSelectEl.value;
-    try { localStorage.setItem(THEME_KEY, mode); } catch {}
-    applyTheme(mode);
-  });
-}
-
-function saveDirPath(path) {
-  currentDirPath = path;
-  try {
-    localStorage.setItem(DIR_PATH_KEY, path);
-  } catch {}
-}
-
-function loadDirPath() {
-  try {
-    return localStorage.getItem(DIR_PATH_KEY) || "";
-  } catch {
-    return "";
-  }
-}
-
-function filterFiles(files) {
-  const keyword = searchInputEl.value.trim().toLowerCase();
-  const type = typeFilterEl.value;
-
-  return files.filter((file) => {
-    const matchedKeyword = !keyword || [
-      file.path,
-      file.browsePath,
-      file.name,
-      getExtension(file.path),
-      getGroupLabel(file.type)
-    ].join(" ").toLowerCase().includes(keyword);
-
-    const matchedType = type === "all" || file.type === type;
-    return matchedKeyword && matchedType;
-  });
-}
-
-function sortFiles(files) {
-  const mode = sortSelectEl.value;
-  const list = [...files];
-
-  if (mode === "name-asc") {
-    list.sort((a, b) => a.path.localeCompare(b.path, "zh-CN"));
-  } else if (mode === "time-asc") {
-    list.sort((a, b) => {
-      const ta = a.lastModified ? new Date(a.lastModified).getTime() : Number.MAX_SAFE_INTEGER;
-      const tb = b.lastModified ? new Date(b.lastModified).getTime() : Number.MAX_SAFE_INTEGER;
-      if (ta !== tb) return ta - tb;
-      return a.path.localeCompare(b.path, "zh-CN");
-    });
-  } else {
-    list.sort((a, b) => {
-      const ta = a.lastModified ? new Date(a.lastModified).getTime() : -1;
-      const tb = b.lastModified ? new Date(b.lastModified).getTime() : -1;
-      if (ta !== tb) return tb - ta;
-      return a.path.localeCompare(b.path, "zh-CN");
-    });
-  }
-
-  return list;
-}
-
-function groupFilesByType(files) {
-  const groups = new Map();
-  for (const file of files) {
-    if (!groups.has(file.type)) groups.set(file.type, []);
-    groups.get(file.type).push(file);
-  }
-  const preferredOrder = ["html", "pdf", "image", "text", "code", "archive", "other"];
-  return [...groups.entries()].sort((a, b) => preferredOrder.indexOf(a[0]) - preferredOrder.indexOf(b[0]));
-}
-
-function renderTypeGroups(files) {
-  const filtered = filterFiles(files);
-  const sorted = sortFiles(filtered);
-  const grouped = groupFilesByType(sorted);
-
-  countInfoEl.textContent = String(filtered.length);
-
-  if (filtered.length === 0) {
-    contentAreaEl.innerHTML = `<div class="empty">没有匹配到文件。</div>`;
-    return;
-  }
-
-  let html = "";
-  for (const [type, items] of grouped) {
-    html += `
-      <section class="group">
-        <div class="group-header">
-          <h2 class="group-title">${getGroupLabel(type)}</h2>
-          <div class="group-count">${items.length} 个文件</div>
-        </div>
-        <ul class="file-list">
-          ${items.map((file) => `
-            <li class="file-item">
-              <div class="file-icon">${getIcon(file.type)}</div>
-              <div class="file-main">
-                <a class="file-link" href="${toPagesUrl(file.viewPath)}" target="_blank" rel="noopener noreferrer">
-                  ${escapeHtml(file.name)}
-                </a>
-                <div class="file-path">${escapeHtml(file.browsePath)}</div>
-              </div>
-              <div class="file-meta">
-                <div class="meta-line">${formatBytes(file.size)}</div>
-                <div class="meta-line">${formatDate(file.lastModified)}</div>
-              </div>
-            </li>
-          `).join("")}
-        </ul>
-      </section>
-    `;
-  }
-
-  contentAreaEl.innerHTML = html;
-}
-
-function buildDirectoryView(files, dirPath) {
-  const prefix = dirPath ? `${dirPath}/` : "";
-  const dirs = new Map();
-  const directFiles = [];
-
-  for (const file of filterFiles(files)) {
-    if (!file.browsePath.startsWith(prefix)) continue;
-    const localPath = file.browsePath.slice(prefix.length);
-    const slash = localPath.indexOf("/");
-    if (slash === -1) {
-      directFiles.push(file);
-      continue;
+function filesInView() {
+  const filter = typeFilter.value;
+  const query = searchInput.value.trim().toLocaleLowerCase("zh-CN");
+  const prefix = currentDirectory ? `${currentDirectory}/` : "";
+  const files = allFiles.filter((file) =>
+    file.browsePath.startsWith(prefix)
+    && (filter === "all" || filter === file.type)
+    && (!query || [file.name, file.path, file.browsePath, extension(file.path), noteKind(file)[0]]
+      .some((text) => text.toLocaleLowerCase("zh-CN").includes(query)))
+  );
+  return files.sort((left, right) => {
+    const byName = () => left.browsePath.localeCompare(right.browsePath, "zh-CN", { numeric: true });
+    if (sortSelect.value === "name-asc") return byName();
+    const first = Date.parse(left.lastModified);
+    const second = Date.parse(right.lastModified);
+    if (!Number.isFinite(first) || !Number.isFinite(second)) {
+      return Number(Number.isFinite(second)) - Number(Number.isFinite(first)) || byName();
     }
-    const name = localPath.slice(0, slash);
-    if (!dirs.has(name)) dirs.set(name, { name, fullPath: prefix + name, count: 0 });
-    dirs.get(name).count += 1;
-  }
-
-  const dirList = [...dirs.values()].sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
-  return { dirList, fileList: sortFiles(directFiles) };
-}
-
-function renderBreadcrumb(path) {
-  const parts = path ? path.split("/") : [];
-  let html = `
-    <span class="breadcrumb-item">
-      ${parts.length === 0
-        ? `<span class="breadcrumb-current">根目录</span>`
-        : `<button class="breadcrumb-link" data-dir-nav="">根目录</button>`}
-    </span>
-  `;
-
-  let acc = "";
-  for (let i = 0; i < parts.length; i++) {
-    acc = acc ? `${acc}/${parts[i]}` : parts[i];
-    const isLast = i === parts.length - 1;
-    html += `
-      <span class="breadcrumb-sep">/</span>
-      <span class="breadcrumb-item">
-        ${isLast
-          ? `<span class="breadcrumb-current">${escapeHtml(parts[i])}</span>`
-          : `<button class="breadcrumb-link" data-dir-nav="${escapeHtml(acc)}">${escapeHtml(parts[i])}</button>`}
-      </span>
-    `;
-  }
-
-  breadcrumbBarEl.innerHTML = html;
-
-  breadcrumbBarEl.querySelectorAll("[data-dir-nav]").forEach((el) => {
-    el.addEventListener("click", () => {
-      const path = el.getAttribute("data-dir-nav") || "";
-      saveDirPath(path);
-      renderDirectoryModule(allFiles);
-    });
+    return (sortSelect.value === "time-asc" ? first - second : second - first) || byName();
   });
 }
 
-function renderDirectoryModule(files) {
-  renderBreadcrumb(currentDirPath);
+function folderCounts(files, baseDirectory = "") {
+  const prefix = baseDirectory ? `${baseDirectory}/` : "";
+  const folders = new Map();
+  for (const file of files) {
+    if (!file.browsePath.startsWith(prefix)) continue;
+    const local = file.browsePath.slice(prefix.length);
+    const slash = local.indexOf("/");
+    if (slash < 0) continue;
+    const name = local.slice(0, slash);
+    folders.set(name, (folders.get(name) || 0) + 1);
+  }
+  return [...folders].sort(([left], [right]) =>
+    (left === "未分类") - (right === "未分类") || left.localeCompare(right, "zh-CN"));
+}
 
-  const { dirList, fileList } = buildDirectoryView(files, currentDirPath);
+function renderCollections() {
+  const top = currentDirectory.split("/")[0];
+  const collections = [["全部笔记", allFiles.length], ...folderCounts(allFiles)];
+  collectionLinks.innerHTML = collections.map(([name, count], index) => {
+    const root = index === 0;
+    const path = root ? "" : name;
+    return `<button class="collection-button" type="button" data-directory="${escapeHtml(path)}" ${path === top ? 'aria-current="true"' : ""}>
+      <span class="collection-glyph" aria-hidden="true">${root ? "▤" : "▱"}</span>
+      <span>${escapeHtml(name)}</span><span class="collection-count">${count}</span>
+    </button>`;
+  }).join("");
+}
 
-  if (dirList.length === 0 && fileList.length === 0) {
-    directoryAreaEl.innerHTML = `<div class="empty">当前目录下没有匹配内容。</div>`;
+function renderBreadcrumb() {
+  const parts = currentDirectory ? ["全部笔记", ...currentDirectory.split("/")] : ["全部笔记"];
+  breadcrumbBar.innerHTML = parts.map((name, index) => {
+    const label = escapeHtml(name);
+    if (index === parts.length - 1) return `<span aria-current="page">${label}</span>`;
+    const path = parts.slice(1, index + 1).join("/");
+    return `<button class="crumb-button" type="button" data-directory="${escapeHtml(path)}">${label}</button>
+      <span aria-hidden="true">/</span>`;
+  }).join("");
+}
+
+function renderNotes(files) {
+  const rows = files.map((file) => {
+    const title = file.name.replace(/\.(?:md|markdown|html?)$/i, "");
+    const directory = file.browsePath.split("/").slice(0, -1).join("/");
+    const date = formatDate(file.lastModified);
+    const [kind, icon] = noteKind(file);
+    return `<li class="note-row">
+      <a class="file-link note-link" href="${escapeHtml(siteUrl(file.viewPath))}" target="_blank" rel="noopener noreferrer">
+        <span class="note-icon" data-kind="${escapeHtml(file.type)}" aria-hidden="true">${escapeHtml(icon)}</span>
+        <span class="note-copy">
+          <span class="note-title">${escapeHtml(title || file.name)}</span>
+          <span class="note-meta">
+            <span>${escapeHtml(kind)}</span>
+            ${directory ? `<span aria-hidden="true">·</span><span>${escapeHtml(directory)}</span>` : ""}
+            ${date ? `<span aria-hidden="true">·</span><time datetime="${escapeHtml(file.lastModified)}">${date}</time>` : ""}
+          </span>
+        </span>
+        <span class="note-arrow" aria-hidden="true">↗</span>
+      </a>
+    </li>`;
+  });
+  return rows.length ? `<ul class="note-list">${rows.join("")}</ul>` : "";
+}
+
+function renderDirectory(files) {
+  if (!currentDirectory) {
+    directoryArea.innerHTML = renderNotes(files) || '<p class="empty">没有符合条件的笔记。</p>';
     return;
   }
-
-  let html = "";
-
-  if (dirList.length > 0) {
-    html += `<div class="dir-grid">`;
-    html += dirList.map((dir) => `
-      <div class="dir-item">
-        <button class="dir-item-button" data-open-dir="${escapeHtml(dir.fullPath || dir.name)}">
-          <div class="dir-item-head">
-            <span class="file-icon">📁</span>
-            <span class="dir-item-title">${escapeHtml(dir.name)}</span>
-          </div>
-          <div class="dir-item-sub">${dir.count} 个下级文件</div>
-        </button>
-      </div>
-    `).join("");
-    html += `</div>`;
+  const prefix = `${currentDirectory}/`;
+  const childFolders = folderCounts(files, currentDirectory);
+  // A search shows matches in subfolders, with each match retaining its folder metadata.
+  if (searchInput.value.trim()) {
+    directoryArea.innerHTML = renderNotes(files) || '<p class="empty">没有符合条件的笔记。</p>';
+    return;
   }
+  const directFiles = files.filter((file) => !file.browsePath.slice(prefix.length).includes("/"));
+  const folders = childFolders.map(([name, count]) =>
+    `<button class="folder-button" type="button" data-directory="${escapeHtml(prefix + name)}">
+      <span class="collection-glyph" aria-hidden="true">▱</span><strong>${escapeHtml(name)}</strong>
+      <span class="collection-count">${count}</span>
+    </button>`
+  );
+  directoryArea.innerHTML = (folders.length ? `<div class="folder-grid">${folders.join("")}</div>` : "")
+    + renderNotes(directFiles) || '<p class="empty">这个目录里没有符合条件的笔记。</p>';
+}
 
-  if (fileList.length > 0) {
-    html += `
-      <section class="group" style="margin-top:${dirList.length > 0 ? "16px" : "0"};">
-        <div class="group-header">
-          <h2 class="group-title">📄 当前目录文件</h2>
-          <div class="group-count">${fileList.length} 个文件</div>
-        </div>
-        <ul class="file-list">
-          ${fileList.map((file) => `
-            <li class="file-item">
-              <div class="file-icon">${getIcon(file.type)}</div>
-              <div class="file-main">
-                <a class="file-link" href="${toPagesUrl(file.viewPath)}" target="_blank" rel="noopener noreferrer">
-                  ${escapeHtml(file.name)}
-                </a>
-                <div class="file-path">${escapeHtml(file.browsePath)}</div>
-              </div>
-              <div class="file-meta">
-                <div class="meta-line">${formatBytes(file.size)}</div>
-                <div class="meta-line">${formatDate(file.lastModified)}</div>
-              </div>
-            </li>
-          `).join("")}
-        </ul>
-      </section>
-    `;
+function renderTypes(files) {
+  const grouped = new Map();
+  for (const file of files) {
+    const [label] = noteKind(file);
+    if (!grouped.has(label)) grouped.set(label, []);
+    grouped.get(label).push(file);
   }
+  contentArea.innerHTML = Array.from(grouped, ([label, entries]) =>
+    `<section class="type-group"><h3>${escapeHtml(label)} · ${entries.length}</h3>${renderNotes(entries)}</section>`
+  ).join("") || '<p class="empty">没有符合条件的笔记。</p>';
+}
 
-  directoryAreaEl.innerHTML = html;
+function renderLibrary() {
+  renderBreadcrumb();
+  byId("directoryView").hidden = activeView !== "directory";
+  byId("typeView").hidden = activeView !== "type";
+  viewButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.view === activeView)));
+  if (!hasManifest) return;
+  const files = filesInView();
+  if (activeView === "type") renderTypes(files);
+  else renderDirectory(files);
+}
 
-  directoryAreaEl.querySelectorAll("[data-open-dir]").forEach((el) => {
-    el.addEventListener("click", () => {
-      const path = el.getAttribute("data-open-dir") || "";
-      saveDirPath(path);
-      renderDirectoryModule(allFiles);
-    });
-  });
+function changeDirectory(path) {
+  currentDirectory = path;
+  activeView = "directory";
+  writeSetting(directoryKey, path);
+  renderCollections();
+  renderLibrary();
+  const active = Array.from(document.querySelectorAll(".collection-button")).find(
+    (button) => button.dataset.directory === currentDirectory.split("/")[0]
+  );
+  active?.focus({ preventScroll: true });
+}
+
+function directoryClicked(event) {
+  const button = event.target.closest("button[data-directory]");
+  if (button) changeDirectory(button.dataset.directory);
 }
 
 function renderManifest(manifest, release, cacheLabel) {
-  const directories = new Set();
-  for (const file of manifest.files) {
-    const parts = file.browsePath.split("/");
-    parts.pop();
-    while (parts.length) {
-      directories.add(parts.join("/"));
-      parts.pop();
-    }
-  }
-  let path = currentDirPath;
-  while (path && !directories.has(path)) {
-    path = path.split("/").slice(0, -1).join("/");
-  }
-  if (path !== currentDirPath) saveDirPath(path);
-
   allFiles = manifest.files;
-  repoInfoEl.textContent = `${manifest.owner || owner} / ${manifest.repo || repo}`;
-  branchInfoEl.textContent = manifest.branch || fallbackBranch;
-  cacheInfoEl.textContent = cacheLabel;
-  updateInfoEl.textContent = formatDate(release.generatedAt);
-  versionInfoEl.textContent = release.sourceCommit.slice(0, 7);
-  syncStatusEl.textContent = cacheLabel;
-  renderDirectoryModule(allFiles);
-  renderTypeGroups(allFiles);
+  hasManifest = true;
+  const original = currentDirectory;
+  while (currentDirectory && !allFiles.some((file) => file.browsePath.startsWith(`${currentDirectory}/`))) {
+    currentDirectory = currentDirectory.split("/").slice(0, -1).join("/");
+  }
+  if (currentDirectory !== original) writeSetting(directoryKey, currentDirectory);
+  byId("archiveCount").textContent = String(allFiles.length);
+  byId("syncStatus").textContent = cacheLabel;
+  byId("updateInfo").textContent = formatDate(release.generatedAt, true) || "—";
+  byId("updateInfo").dateTime = release.generatedAt;
+  byId("versionInfo").textContent = `GitHub · ${release.sourceCommit.slice(0, 7)}`;
+  renderCollections();
+  renderLibrary();
 }
 
 const releases = createReleaseSync({
   onManifest: renderManifest,
-  onStatus(message, hasManifest) {
-    syncStatusEl.textContent = message;
-    if (!hasManifest) {
-      directoryAreaEl.innerHTML = `<div class="error">${escapeHtml(message)}</div>`;
-      contentAreaEl.innerHTML = "";
+  onStatus(message, hasCachedManifest) {
+    byId("syncStatus").textContent = message;
+    if (!hasCachedManifest) {
+      const error = `<p class="empty" data-error>${escapeHtml(message)}</p>`;
+      directoryArea.innerHTML = error;
+      contentArea.innerHTML = error;
     }
-  }
+  },
 });
+
+function showPushStatus(state) {
+  byId("pushIndicator").dataset.state = state;
+  byId("pushStatus").textContent = state === "connected" ? "Firebase 已连接" : "Pages 定期校验";
+}
 
 async function enableNotifications() {
   try {
     const { subscribeToRelease } = await import("./firebase-release.js");
-    const unsubscribe = subscribeToRelease(releases.receiveRelease, (state) => {
-      pushStatusEl.textContent = state === "connected" ? "Firebase 已连接" : "等待 Firebase，定期校验";
-    });
-    if (unsubscribe) return;
-  } catch {
-    // The same-origin version file remains available independently of Firebase.
-  }
-  pushStatusEl.textContent = "Pages 定期校验";
+    if (subscribeToRelease(releases.receiveRelease, showPushStatus)) return;
+  } catch {}
+  showPushStatus("unavailable");
 }
-
-searchInputEl.addEventListener("input", () => {
-  renderDirectoryModule(allFiles);
-  renderTypeGroups(allFiles);
-});
-
-typeFilterEl.addEventListener("change", () => {
-  renderDirectoryModule(allFiles);
-  renderTypeGroups(allFiles);
-});
-
-sortSelectEl.addEventListener("change", () => {
-  renderDirectoryModule(allFiles);
-  renderTypeGroups(allFiles);
-});
-
-refreshBtnEl.addEventListener("click", () => releases.check({ force: true }));
-
-goRootBtnEl.addEventListener("click", () => {
-  saveDirPath("");
-  renderDirectoryModule(allFiles);
-});
-
-goParentBtnEl.addEventListener("click", () => {
-  if (!currentDirPath) return;
-  const parts = currentDirPath.split("/");
-  parts.pop();
-  saveDirPath(parts.join("/"));
-  renderDirectoryModule(allFiles);
-});
 
 function checkWhileVisible() {
   if (document.visibilityState === "visible") releases.check();
 }
 
+const themeModes = ["dark", "light", "auto"];
+const preferredMode = readSetting(themeKey);
+const initialMode = themeModes.includes(preferredMode) ? preferredMode : "dark";
+function applyTheme(mode) {
+  const isDay = new Date().getHours() >= 7 && new Date().getHours() < 19;
+  document.documentElement.dataset.theme = mode === "auto" ? (isDay ? "light" : "dark") : mode;
+}
+
+themeSelect.value = initialMode;
+if (!preferredMode) writeSetting(themeKey, initialMode);
+applyTheme(initialMode);
+themeSelect.addEventListener("change", () => {
+  writeSetting(themeKey, themeSelect.value);
+  applyTheme(themeSelect.value);
+});
+
+if (adminUrl) byId("manageLink").href = adminUrl;
+[collectionLinks, breadcrumbBar, directoryArea].forEach((element) => element.addEventListener("click", directoryClicked));
+viewButtons.forEach((button) => button.addEventListener("click", () => {
+  activeView = button.dataset.view;
+  renderLibrary();
+}));
+searchInput.addEventListener("input", renderLibrary);
+typeFilter.addEventListener("change", renderLibrary);
+sortSelect.addEventListener("change", renderLibrary);
+byId("refreshBtn").addEventListener("click", () => releases.check({ force: true }));
 document.addEventListener("visibilitychange", checkWhileVisible);
 window.addEventListener("focus", checkWhileVisible);
 window.addEventListener("online", checkWhileVisible);
 setInterval(checkWhileVisible, VERSION_CHECK_INTERVAL);
 
-initTheme();
-bindThemeEvents();
-currentDirPath = loadDirPath();
+renderCollections();
 releases.start();
 enableNotifications();
