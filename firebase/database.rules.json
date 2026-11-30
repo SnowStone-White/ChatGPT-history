@@ -1,0 +1,37 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "releases": {
+      "latest": {
+        ".read": true,
+        ".write": "auth != null && auth.uid === 'REPLACE_WITH_FIREBASE_PUBLISHER_UID' && newData.exists()",
+        ".validate": "newData.hasChildren(['buildId', 'manifestPath', 'sourceCommit', 'generatedAt', 'schemaVersion', 'releaseOrder', 'filesCount']) && newData.child('manifestPath').val() === ('manifest.' + newData.child('buildId').val() + '.json') && (!data.exists() || newData.child('releaseOrder').val() >= data.child('releaseOrder').val())",
+        "buildId": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/)"
+        },
+        "manifestPath": {
+          ".validate": "newData.isString()"
+        },
+        "sourceCommit": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{40}$/)"
+        },
+        "generatedAt": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$/)"
+        },
+        "schemaVersion": {
+          ".validate": "newData.val() === 1"
+        },
+        "releaseOrder": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+        },
+        "filesCount": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

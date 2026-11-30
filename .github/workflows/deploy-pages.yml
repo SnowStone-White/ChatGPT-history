@@ -1,0 +1,134 @@
+name: Build and publish notes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build static notes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      artifact_attempt: ${{ steps.artifacts.outputs.attempt }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build note pages and index
+        env:
+          FIREBASE_WEB_CONFIG: ${{ vars.FIREBASE_WEB_CONFIG }}
+        run: npm run build
+
+      - name: Record the artifact build attempt
+        id: artifacts
+        run: echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+
+      - name: Upload GitHub Pages site
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          name: github-pages-${{ steps.artifacts.outputs.attempt }}
+          path: dist
+          retention-days: 7
+
+      - name: Upload release metadata
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: notes-release-${{ steps.artifacts.outputs.attempt }}
+          path: |
+            dist/version.json
+            dist/manifest.*.json
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: Deploy and announce the published version
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Download release metadata
+        uses: actions/download-artifact@v8
+        with:
+          name: notes-release-${{ needs.build.outputs.artifact_attempt }}
+          path: dist
+
+      - name: Confirm this commit is still the main branch head
+        id: main-head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$GITHUB_SHA" == "$head_sha" ]]; then
+            echo 'matches=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'matches=false' >> "$GITHUB_OUTPUT"
+            echo 'Skipped deployment because a newer commit is on main.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Deploy to GitHub Pages
+        if: steps.main-head.outputs.matches == 'true'
+        id: pages
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ needs.build.outputs.artifact_attempt }}
+
+      - name: Announce version in Firebase
+        if: steps.pages.outcome == 'success'
+        env:
+          PAGES_URL: ${{ steps.pages.outputs.page_url }}
+          FIREBASE_WEB_CONFIG: ${{ vars.FIREBASE_WEB_CONFIG }}
+          FIREBASE_PUBLISHER_EMAIL: ${{ vars.FIREBASE_PUBLISHER_EMAIL }}
+          FIREBASE_PUBLISHER_PASSWORD: ${{ secrets.FIREBASE_PUBLISHER_PASSWORD }}
+        run: |
+          if [[ -z "$FIREBASE_WEB_CONFIG" || -z "$FIREBASE_PUBLISHER_EMAIL" || -z "$FIREBASE_PUBLISHER_PASSWORD" ]]; then
+            echo '::warning title=Firebase release skipped::Firebase publishing settings are incomplete. Pages version checks remain available.'
+            echo 'Pages deployed. Firebase publishing settings are incomplete.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if node tools/publish-release.mjs; then
+            echo 'Pages deployed and the release was announced in Firebase.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo '::error title=Firebase release failed::Pages deployed successfully. The Firebase notification failed.'
+            echo 'Pages deployed. Firebase notification failed and Pages version checks remain available.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
