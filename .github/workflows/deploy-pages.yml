@@ -34,7 +34,11 @@ jobs:
       - name: Build note pages and index
         env:
           FIREBASE_WEB_CONFIG: ${{ vars.FIREBASE_WEB_CONFIG }}
+          NOTES_ADMIN_URL: ${{ vars.NOTES_ADMIN_URL }}
         run: npm run build
+
+      - name: Test notebook management API
+        run: node --test admin/worker.test.mjs
 
       - name: Record the artifact build attempt
         id: artifacts

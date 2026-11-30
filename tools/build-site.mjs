@@ -13,6 +13,7 @@ const markdownPattern = /\.(?:md|markdown)$/i;
 const htmlPattern = /\.html?$/i;
 const rootProjectFiles = new Set(["index.html", "readme.md"]);
 const frontendFiles = ["index.html", "script.js", "style.css", "release-sync.js", "article.css"];
+const adminFiles = ["admin.css", "admin.js", "admin-preview.js"];
 const outputHashes = new Map();
 
 const extensions = {
@@ -95,6 +96,23 @@ function copyAsset(relPath, source) {
 
 function copyFrontend() {
   for (const relPath of frontendFiles) copyAsset(relPath, path.join(repoRoot, relPath));
+
+  const adminOrigin = process.env.NOTES_ADMIN_URL?.trim();
+  let adminUrl = "";
+  if (adminOrigin) {
+    const url = new URL(adminOrigin);
+    if (url.protocol !== "https:" || url.username || url.password
+        || url.pathname !== "/" || url.search || url.hash) {
+      throw new Error("NOTES_ADMIN_URL must be the HTTPS root of the notebook admin service.");
+    }
+    adminUrl = url.href;
+  }
+  writeAsset("site-config.js", `export const adminUrl = ${JSON.stringify(adminUrl)};\n`);
+
+  const adminSource = path.join(repoRoot, "admin", "public");
+  const adminPage = fs.readFileSync(path.join(adminSource, "index.html"), "utf8");
+  writeAsset("manage/index.html", adminPage.replace('<html lang="zh-CN">', '<html lang="zh-CN" data-static-admin>'));
+  for (const relPath of adminFiles) copyAsset(`manage/${relPath}`, path.join(adminSource, relPath));
 
   const firebaseBundle = path.join(repoRoot, ".build", "firebase-release.js");
   if (fs.existsSync(firebaseBundle)) copyAsset("firebase-release.js", firebaseBundle);
