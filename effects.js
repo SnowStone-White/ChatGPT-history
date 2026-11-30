@@ -130,7 +130,9 @@ export function installNotebookEffects() {
   const root = document.documentElement;
   const readingPage = root.classList.contains("note-reading-page");
   const hero = document.querySelector(".hero");
+  const heroImage = hero?.querySelector(".hero-image");
   const dock = document.getElementById("mascotDock");
+  const mascotFrame = dock?.querySelector(".mascot-frame");
   const effectsToggle = document.getElementById("effectsToggle");
   const mascotToggle = document.getElementById("mascotToggle");
   const eyes = Array.from(dock?.querySelectorAll("[data-mascot-pupil]") || [], (pupil) => ({
@@ -168,6 +170,7 @@ export function installNotebookEffects() {
   let lastPercentage = -1;
   let maxScroll = 0;
   let measureScroll = true;
+  let heroBounds;
 
   function updateNavigation() {
     scrollFrame = 0;
@@ -195,6 +198,7 @@ export function installNotebookEffects() {
 
   function refreshNavigation() {
     measureScroll = true;
+    heroBounds = undefined;
     scheduleNavigation();
   }
 
@@ -238,7 +242,10 @@ export function installNotebookEffects() {
     event.preventDefault();
     returnToTop();
   });
-  window.addEventListener("scroll", scheduleNavigation, { passive: true });
+  window.addEventListener("scroll", () => {
+    heroBounds = undefined;
+    scheduleNavigation();
+  }, { passive: true });
   window.addEventListener("resize", refreshNavigation);
   window.addEventListener("pageshow", refreshNavigation);
   document.addEventListener("notebook-frame-progress", (event) => {
@@ -253,6 +260,7 @@ export function installNotebookEffects() {
   let enabled;
   let pointer = null;
   let frame = 0;
+  let eyeGeometry;
   let layer = null;
   let fadeAnimation;
   let landingAnimation;
@@ -272,21 +280,25 @@ export function installNotebookEffects() {
 
   function showChapterLanding({ detail }) {
     if (!enabled || reducedMotion.matches || !chapterLanding?.animate || !detail) return;
-    const { left, top, height } = detail;
-    if (![left, top, height].every(Number.isFinite) || left < 0 || left >= innerWidth
-        || top >= innerHeight || height <= 0 || top + height <= 0) return;
+    const { left, top, width, height, viewportWidth = innerWidth, viewportHeight = innerHeight } = detail;
+    const maxWidth = Math.min(innerWidth, viewportWidth);
+    const maxHeight = Math.min(innerHeight, viewportHeight);
+    if (![left, top, width, height, maxWidth, maxHeight].every(Number.isFinite)
+        || left < 0 || left >= maxWidth || width <= 0 || top >= maxHeight || height <= 0 || top + height <= 0) return;
     clearChapterLanding();
-    const start = Math.max(0, top - 3);
-    chapterLanding.style.left = `${Math.max(2, left - 11)}px`;
-    chapterLanding.style.top = `${start}px`;
-    chapterLanding.style.height = `${Math.min(94, Math.min(top + height + 3, innerHeight) - start)}px`;
+    const startX = Math.max(0, left - 11);
+    const startY = Math.max(0, top - 4);
+    chapterLanding.style.left = `${startX}px`;
+    chapterLanding.style.top = `${startY}px`;
+    chapterLanding.style.width = `${Math.min(left + width + 8, maxWidth) - startX}px`;
+    chapterLanding.style.height = `${Math.min(top + height + 4, maxHeight) - startY}px`;
     landingScroll = scrollY;
     const animation = chapterLanding.animate([
       { opacity: .25, transform: "translateX(-7px) scaleY(.6)" },
-      { offset: .18, opacity: 1, transform: "none" },
-      { offset: .63, opacity: 1, transform: "none" },
+      { offset: .16, opacity: 1, transform: "none" },
+      { offset: .68, opacity: 1, transform: "none" },
       { opacity: 0, transform: "none" },
-    ], { duration: 710, easing: "ease-out" });
+    ], { duration: 850, easing: "ease-out" });
     landingAnimation = animation;
     animation.onfinish = () => {
       if (landingAnimation === animation) landingAnimation = undefined;
@@ -305,7 +317,7 @@ export function installNotebookEffects() {
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     for (const { pupil } of eyes) setPosition(pupil, "--pupil", 0, 0);
-    if (hero) setPosition(hero, "--hero", 0, 0);
+    if (heroImage) setPosition(heroImage, "--hero", 0, 0);
   }
 
   function applyEffects() {
@@ -339,17 +351,35 @@ export function installNotebookEffects() {
   function paintPointer() {
     frame = 0;
     if (!pointer) return;
-    const offsets = dock && !dock.hidden ? eyes.map(({ eye, pupil }) =>
-      pupilOffset(pointer, eye.getBoundingClientRect(), pupil.getBoundingClientRect())
-    ) : null;
-    const parallax = hero ? heroOffset(pointer, hero.getBoundingClientRect()) : null;
-
-    offsets?.forEach(({ x, y }, index) => setPosition(eyes[index].pupil, "--pupil", x, y));
-    if (parallax) setPosition(hero, "--hero", parallax.x, parallax.y);
+    const mascotBox = mascotFrame && eyes.length && !dock.hidden ? mascotFrame.getBoundingClientRect() : null;
+    if (mascotBox && (!eyeGeometry
+        || Math.abs(eyeGeometry.width - mascotBox.width) > .1 || Math.abs(eyeGeometry.height - mascotBox.height) > .1)) {
+      eyeGeometry = {
+        width: mascotBox.width,
+        height: mascotBox.height,
+        eyes: eyes.map(({ eye, pupil }) => {
+          const box = eye.getBoundingClientRect();
+          return {
+            left: box.left - mascotBox.left, top: box.top - mascotBox.top, width: box.width, height: box.height,
+            pupilSize: pupil.getBoundingClientRect(),
+          };
+        }),
+      };
+    }
+    const parallax = heroImage ? heroOffset(pointer, heroBounds ??= hero.getBoundingClientRect()) : null;
+    // The eye masks translate together with the floating frame.
+    if (mascotBox) {
+      eyeGeometry.eyes.forEach(({ left, top, width, height, pupilSize }, index) => {
+        const { x, y } = pupilOffset(pointer, { left: mascotBox.left + left, top: mascotBox.top + top, width, height }, pupilSize);
+        setPosition(eyes[index].pupil, "--pupil", x, y);
+      });
+    }
+    if (parallax) setPosition(heroImage, "--hero", parallax.x, parallax.y);
   }
 
   function trackPointer(event) {
     if (!enabled || !finePointer.matches || event.pointerType !== "mouse") return;
+    if (!heroImage && (!mascotFrame || dock.hidden)) return;
     pointer = { x: event.clientX, y: event.clientY };
     if (!frame) frame = requestAnimationFrame(paintPointer);
   }
@@ -414,7 +444,7 @@ export function installNotebookEffects() {
     syncMascot();
   });
   compactLayout.addEventListener("change", syncMascot);
-  if (hero || dock) window.addEventListener("pointermove", trackPointer, { passive: true });
+  if (heroImage || mascotFrame) window.addEventListener("pointermove", trackPointer, { passive: true });
   window.addEventListener("pointerdown", sparkAt, { passive: true });
   document.addEventListener("notebook-frame-click", (event) => sparkAt(event.detail));
   if (chapterLanding) {

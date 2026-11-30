@@ -89,7 +89,7 @@
   font-size: 13px;
 }
 .html-note-toc .katex { font-size: 1em; }
-.html-note-toc :is(button:hover, button[aria-current="location"]) {
+.html-note-toc button:hover {
   color: var(--accent-text);
   background: var(--accent-wash);
 }
@@ -234,6 +234,7 @@
 
 .html-note-export .bubble-user { background: var(--note-user); border-color: var(--note-user-line); border-top-right-radius: 3px; }
 .html-note-export .bubble-gpt { background: var(--note-surface); border-top-left-radius: 3px; }
+.html-note-export .bubble-gpt h2 { color: var(--note-ink); }
 .html-note-export .bubble > :first-child { margin-top: 0; }
 .html-note-export .bubble > :last-child { margin-bottom: 0; }
 .html-note-export .bubble a { color: var(--note-accent) !important; text-underline-offset: .18em; }

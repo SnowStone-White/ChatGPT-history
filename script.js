@@ -16,6 +16,11 @@ const typeView = byId("typeView");
 const viewButtons = document.querySelectorAll("[data-view]");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const archiveParams = new URLSearchParams(location.search);
+const compareNoteNames = new Intl.Collator("zh-CN", { numeric: true }).compare;
+const compareFolderNames = new Intl.Collator("zh-CN").compare;
+const filesByOrder = new Map();
+const noteRows = new WeakMap();
+const resultMarkup = new WeakMap();
 
 searchInput.value = archiveParams.get("q") ?? "";
 const requestedType = archiveParams.get("type");
@@ -36,6 +41,10 @@ let currentDirectory = archiveParams.get("dir") ?? readSetting(directoryKey) ?? 
 let activeView = "directory";
 let hasManifest = false;
 let panelAnimation;
+let searchFrame = 0;
+let renderedDirectory;
+let renderedView;
+let selectedCollection;
 
 function readSetting(key) {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -75,39 +84,40 @@ function formatDate(value, displayTime = false) {
     : date.toLocaleDateString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit" }).replaceAll("/", ".");
 }
 
-function extension(path) {
-  return path.match(/\.([^./]+)$/)?.[1].toLowerCase() || "";
+function indexNote(file) {
+  const extension = file.path.match(/\.([^./]+)$/)?.[1].toLowerCase() || "";
+  const markdown = extension === "md" || extension === "markdown";
+  const [kind, icon] = markdown ? ["Markdown", "MD"] : types[file.type] || types.other;
+  const searchFields = [file.name, file.path, file.browsePath, extension, kind].map((text) => text.toLocaleLowerCase("zh-CN"));
+  return { ...file, markdown, kind, icon, searchFields, modified: Date.parse(file.lastModified) };
 }
 
-function isMarkdown(file) {
-  return ["md", "markdown"].includes(extension(file.path));
-}
-
-function noteKind(file) {
-  if (isMarkdown(file)) return ["Markdown", "MD"];
-  return types[file.type] || types.other;
+function sortedNotes(order) {
+  const previous = filesByOrder.get(order);
+  if (previous) return previous;
+  const sorted = [...allFiles].sort((left, right) => {
+    if (order !== "name-asc") {
+      const first = Number.isFinite(left.modified);
+      const second = Number.isFinite(right.modified);
+      if (first !== second) return Number(second) - Number(first);
+      if (first && left.modified !== right.modified) {
+        return order === "time-asc" ? left.modified - right.modified : right.modified - left.modified;
+      }
+    }
+    return compareNoteNames(left.browsePath, right.browsePath);
+  });
+  filesByOrder.set(order, sorted);
+  return sorted;
 }
 
 function filesInView() {
   const filter = typeFilter.value;
   const query = searchInput.value.trim().toLocaleLowerCase("zh-CN");
   const prefix = currentDirectory ? `${currentDirectory}/` : "";
-  const files = allFiles.filter((file) =>
+  return sortedNotes(sortSelect.value).filter((file) =>
     file.browsePath.startsWith(prefix)
-    && (filter === "all" || (filter === "markdown" ? isMarkdown(file) : filter === file.type))
-    && (!query || [file.name, file.path, file.browsePath, extension(file.path), noteKind(file)[0]]
-      .some((text) => text.toLocaleLowerCase("zh-CN").includes(query)))
-  );
-  return files.sort((left, right) => {
-    const byName = () => left.browsePath.localeCompare(right.browsePath, "zh-CN", { numeric: true });
-    if (sortSelect.value === "name-asc") return byName();
-    const first = Date.parse(left.lastModified);
-    const second = Date.parse(right.lastModified);
-    if (!Number.isFinite(first) || !Number.isFinite(second)) {
-      return Number(Number.isFinite(second)) - Number(Number.isFinite(first)) || byName();
-    }
-    return (sortSelect.value === "time-asc" ? first - second : second - first) || byName();
-  });
+    && (filter === "all" || (filter === "markdown" ? file.markdown : filter === file.type))
+    && (!query || file.searchFields.some((text) => text.includes(query))));
 }
 
 function folderCounts(files, baseDirectory = "") {
@@ -122,20 +132,31 @@ function folderCounts(files, baseDirectory = "") {
     folders.set(name, (folders.get(name) || 0) + 1);
   }
   return [...folders].sort(([left], [right]) =>
-    (left === "未分类") - (right === "未分类") || left.localeCompare(right, "zh-CN"));
+    (left === "未分类") - (right === "未分类") || compareFolderNames(left, right));
+}
+
+function updateSelectedCollection() {
+  const top = currentDirectory.split("/")[0];
+  const next = Array.from(collectionLinks.children).find(button => button.dataset.directory === top);
+  if (next !== selectedCollection) {
+    selectedCollection?.removeAttribute("aria-current");
+    next?.setAttribute("aria-current", "true");
+    selectedCollection = next;
+  }
+  return next;
 }
 
 function renderCollections() {
-  const top = currentDirectory.split("/")[0];
   const collections = [["全部笔记", allFiles.length], ...folderCounts(allFiles)];
   collectionLinks.innerHTML = collections.map(([name, count], index) => {
     const root = index === 0;
     const path = root ? "" : name;
-    return `<button class="collection-button" type="button" data-directory="${escapeHtml(path)}" ${path === top ? 'aria-current="true"' : ""}>
+    return `<button class="collection-button" type="button" data-directory="${escapeHtml(path)}">
       <span class="collection-glyph" aria-hidden="true">${root ? "▤" : "▱"}</span>
       <span>${escapeHtml(name)}</span><span class="collection-count">${count}</span>
     </button>`;
   }).join("");
+  updateSelectedCollection();
 }
 
 function renderBreadcrumb() {
@@ -149,14 +170,15 @@ function renderBreadcrumb() {
   }).join("");
 }
 
-function renderNotes(files) {
-  const rows = files.map((file) => {
-    const title = file.name.replace(/\.(?:md|markdown|html?)$/i, "");
-    const directory = file.browsePath.split("/").slice(0, -1).join("/");
-    const date = formatDate(file.lastModified);
-    const [kind, icon] = noteKind(file);
-    const separateTab = file.viewPath === file.path;
-    return `<li class="note-row">
+function noteRow(file) {
+  const previous = noteRows.get(file);
+  if (previous !== undefined) return previous;
+  const title = file.name.replace(/\.(?:md|markdown|html?)$/i, "");
+  const directory = file.browsePath.split("/").slice(0, -1).join("/");
+  const date = formatDate(file.lastModified);
+  const { kind, icon } = file;
+  const separateTab = file.viewPath === file.path;
+  const row = `<li class="note-row">
       <a class="file-link note-link" href="${escapeHtml(siteUrl(file.viewPath))}"${separateTab ? ' target="_blank" rel="noopener noreferrer"' : ""}>
         <span class="note-icon" data-kind="${escapeHtml(file.type)}" aria-hidden="true">${escapeHtml(icon)}</span>
         <span class="note-copy">
@@ -170,22 +192,28 @@ function renderNotes(files) {
         <span class="note-arrow" aria-hidden="true">${separateTab ? "↗" : "→"}</span>
       </a>
     </li>`;
-  });
-  return rows.length ? `<ul class="note-list">${rows.join("")}</ul>` : "";
+  noteRows.set(file, row);
+  return row;
+}
+
+function renderNotes(files) {
+  return files.length ? `<ul class="note-list">${files.map(noteRow).join("")}</ul>` : "";
+}
+
+function showResults(container, markup) {
+  if (resultMarkup.get(container) === markup) return;
+  container.innerHTML = markup;
+  resultMarkup.set(container, markup);
 }
 
 function renderDirectory(files) {
-  if (!currentDirectory) {
-    directoryArea.innerHTML = renderNotes(files) || '<p class="empty">没有符合条件的笔记。</p>';
+  // A search shows matches in subfolders, with each match retaining its folder metadata.
+  if (!currentDirectory || searchInput.value.trim()) {
+    showResults(directoryArea, renderNotes(files) || '<p class="empty">没有符合条件的笔记。</p>');
     return;
   }
   const prefix = `${currentDirectory}/`;
   const childFolders = folderCounts(files, currentDirectory);
-  // A search shows matches in subfolders, with each match retaining its folder metadata.
-  if (searchInput.value.trim()) {
-    directoryArea.innerHTML = renderNotes(files) || '<p class="empty">没有符合条件的笔记。</p>';
-    return;
-  }
   const directFiles = files.filter((file) => !file.browsePath.slice(prefix.length).includes("/"));
   const folders = childFolders.map(([name, count]) =>
     `<button class="folder-button" type="button" data-directory="${escapeHtml(prefix + name)}">
@@ -193,31 +221,47 @@ function renderDirectory(files) {
       <span class="collection-count">${count}</span>
     </button>`
   );
-  directoryArea.innerHTML = (folders.length ? `<div class="folder-grid">${folders.join("")}</div>` : "")
-    + renderNotes(directFiles) || '<p class="empty">这个目录里没有符合条件的笔记。</p>';
+  const markup = (folders.length ? `<div class="folder-grid">${folders.join("")}</div>` : "") + renderNotes(directFiles);
+  showResults(directoryArea, markup || '<p class="empty">这个目录里没有符合条件的笔记。</p>');
 }
 
 function renderTypes(files) {
   const grouped = new Map();
   for (const file of files) {
-    const [label] = noteKind(file);
+    const label = file.kind;
     if (!grouped.has(label)) grouped.set(label, []);
     grouped.get(label).push(file);
   }
-  contentArea.innerHTML = Array.from(grouped, ([label, entries]) =>
+  const markup = Array.from(grouped, ([label, entries]) =>
     `<section class="type-group"><h3>${escapeHtml(label)} · ${entries.length}</h3>${renderNotes(entries)}</section>`
-  ).join("") || '<p class="empty">没有符合条件的笔记。</p>';
+  ).join("");
+  showResults(contentArea, markup || '<p class="empty">没有符合条件的笔记。</p>');
 }
 
 function renderLibrary() {
-  renderBreadcrumb();
-  directoryView.hidden = activeView !== "directory";
-  typeView.hidden = activeView !== "type";
-  viewButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.view === activeView)));
+  if (renderedDirectory !== currentDirectory) {
+    renderBreadcrumb();
+    renderedDirectory = currentDirectory;
+  }
+  if (renderedView !== activeView) {
+    directoryView.hidden = activeView !== "directory";
+    typeView.hidden = activeView !== "type";
+    viewButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.view === activeView)));
+    renderedView = activeView;
+  }
   if (!hasManifest) return;
   const files = filesInView();
   if (activeView === "type") renderTypes(files);
   else renderDirectory(files);
+}
+
+function scheduleSearch() {
+  if (searchFrame) return;
+  searchFrame = requestAnimationFrame(() => {
+    searchFrame = 0;
+    updateArchiveUrl();
+    renderLibrary();
+  });
 }
 
 function switchLibrary() {
@@ -236,11 +280,8 @@ function changeDirectory(path) {
   currentDirectory = path;
   activeView = "directory";
   rememberDirectory();
-  renderCollections();
+  const active = updateSelectedCollection();
   switchLibrary();
-  const active = Array.from(document.querySelectorAll(".collection-button")).find(
-    (button) => button.dataset.directory === currentDirectory.split("/")[0]
-  );
   active?.focus({ preventScroll: true });
 }
 
@@ -250,7 +291,8 @@ function directoryClicked(event) {
 }
 
 function renderManifest(manifest, release, cacheLabel) {
-  allFiles = manifest.files;
+  allFiles = manifest.files.map(indexNote);
+  filesByOrder.clear();
   hasManifest = true;
   const original = currentDirectory;
   while (currentDirectory && !allFiles.some((file) => file.browsePath.startsWith(`${currentDirectory}/`))) {
@@ -271,8 +313,8 @@ const releases = createReleaseSync({
     byId("syncStatus").textContent = message;
     if (!hasCachedManifest) {
       const error = `<p class="empty" data-error>${escapeHtml(message)}</p>`;
-      directoryArea.innerHTML = error;
-      contentArea.innerHTML = error;
+      showResults(directoryArea, error);
+      showResults(contentArea, error);
     }
   },
 });
@@ -307,10 +349,10 @@ viewButtons.forEach((button) => button.addEventListener("click", () => {
   activeView = button.dataset.view;
   switchLibrary();
 }));
-searchInput.addEventListener("input", () => {
-  updateArchiveUrl();
-  renderLibrary();
+searchInput.addEventListener("input", (event) => {
+  if (!event.isComposing) scheduleSearch();
 });
+searchInput.addEventListener("compositionend", scheduleSearch);
 typeFilter.addEventListener("change", () => {
   updateArchiveUrl();
   switchLibrary();
