@@ -33,10 +33,12 @@ let lastProgress = -1;
 let linkedSection;
 let linkedChunk;
 let alignmentAttempts = 0;
+let pendingChapter;
 
 function selectFragment() {
   linkedSection = sectionsByHash.get(location.hash);
   linkedChunk = linkedSection?.heading.closest("[data-note-chunk]");
+  if (pendingChapter !== linkedSection) pendingChapter = undefined;
   scheduleUpdate();
 }
 
@@ -106,7 +108,7 @@ function updateReader() {
   if (linkedSection && section !== linkedSection) {
     const box = linkedChunk?.getBoundingClientRect();
     if (!box || (box.bottom > 0 && box.top < innerHeight)) {
-      const heading = linkedBounds ?? linkedSection.heading.getBoundingClientRect();
+      const heading = linkedBounds ??= linkedSection.heading.getBoundingClientRect();
       if (heading.height > 0 && heading.bottom > 0 && heading.top < innerHeight) section = linkedSection;
     }
   }
@@ -119,6 +121,13 @@ function updateReader() {
     const height = outlineNav.clientHeight;
     if (top < visibleTop) outlineScroll = top;
     else if (bottom > visibleTop + height) outlineScroll = bottom - height;
+  }
+  if (pendingChapter && pendingChapter === linkedSection) {
+    const { left, top, bottom, height } = linkedBounds ?? pendingChapter.heading.getBoundingClientRect();
+    pendingChapter = undefined;
+    if (height > 0 && bottom > 0 && top < innerHeight) {
+      document.dispatchEvent(new CustomEvent("notebook-chapter-landed", { detail: { left, top, height } }));
+    }
   }
   if (progress) {
     const value = maxScroll > 0 ? Math.round(1000 * Math.min(1, Math.max(0, y / maxScroll))) : 0;
@@ -153,8 +162,11 @@ if (outline) {
     if (!link || event.defaultPrevented || event.button !== 0
         || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     if (!wide.matches) outline.open = false;
-    document.dispatchEvent(new Event("notebook-chapter-jump"));
-    if (link.hash === location.hash) alignLinkedHeading();
+    pendingChapter = sectionsByHash.get(link.hash);
+    if (link.hash === location.hash) {
+      alignLinkedHeading();
+      scheduleUpdate();
+    }
   });
 }
 
