@@ -194,9 +194,9 @@ export async function renderNote({ sourcePath, viewPath, markdown, notePages, la
   <link rel="stylesheet" href="${relativeUrl(viewPath, "style.css")}">
   <link rel="stylesheet" href="${relativeUrl(viewPath, "assets/katex/katex.min.css")}">
   <link rel="stylesheet" href="${relativeUrl(viewPath, "article.css")}">
-  <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}?v=violet-sky">
+  <link rel="stylesheet" href="${relativeUrl(viewPath, "effects.css")}?v=night-outline">
   <script type="module" src="${relativeUrl(viewPath, "reader.js")}"></script>
-  <script type="module" src="${relativeUrl(viewPath, "effects.js")}?v=reading-1"></script>
+  <script type="module" src="${relativeUrl(viewPath, "effects.js")}?v=night-outline"></script>
 </head>
 <body class="article-page">
   <a class="skip-link" href="#note-reader-body">跳到正文</a>
