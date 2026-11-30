@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>仓库文件索引</title>
+  <title>笔记目录</title>
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
@@ -11,10 +11,7 @@
     <div class="hero">
       <div class="hero-top">
         <div>
-          <h1>仓库文件索引</h1>
-          <p class="desc">
-            页面优先按文件目录浏览，并保留按文件类型分组的总览视图。
-          </p>
+          <h1>笔记目录</h1>
         </div>
 
         <div class="theme-panel">
@@ -28,26 +25,15 @@
       </div>
     </div>
 
-    <div id="updateBanner" class="update-banner hidden" role="status" aria-live="polite">
-      <div class="update-banner-text">
-        <strong>检测到新的文件索引</strong>
-        <span id="updateBannerDetail">有新版本可用</span>
-      </div>
-      <div class="update-banner-actions">
-        <button id="updateNowBtn" type="button" class="mini-btn primary-btn">立即更新</button>
-        <button id="dismissUpdateBtn" type="button" class="mini-btn">稍后再说</button>
-      </div>
-    </div>
-
     <div class="card">
       <div class="toolbar">
-        <input id="searchInput" type="text" placeholder="搜索文件名、路径、扩展名..." />
-        <select id="sortSelect">
+        <input id="searchInput" type="search" aria-label="搜索笔记" placeholder="搜索文件名、路径、扩展名..." />
+        <select id="sortSelect" aria-label="排序">
           <option value="name-asc">按名字排序（A → Z）</option>
           <option value="time-desc">按时间排序（新 → 旧）</option>
           <option value="time-asc">按时间排序（旧 → 新）</option>
         </select>
-        <select id="typeFilter">
+        <select id="typeFilter" aria-label="文件类型">
           <option value="all">全部类型</option>
           <option value="html">HTML</option>
           <option value="pdf">PDF</option>
@@ -57,7 +43,7 @@
           <option value="archive">压缩包</option>
           <option value="other">其他</option>
         </select>
-        <button id="refreshBtn" type="button">刷新缓存</button>
+        <button id="refreshBtn" type="button">检查更新</button>
       </div>
 
       <div class="statusbar">
@@ -67,44 +53,8 @@
         <div>缓存：<strong id="cacheInfo">未命中</strong></div>
         <div>更新时间：<strong id="updateInfo">-</strong></div>
         <div>当前版本：<strong id="versionInfo">-</strong></div>
-      </div>
-
-      <div class="rate-card">
-        <div class="rate-card-header">
-          <h2>静态清单状态</h2>
-          <div class="rate-card-actions">
-            <a href="./manifest.json" target="_blank" rel="noopener noreferrer">查看 manifest.json</a>
-            <a href="./version.json" target="_blank" rel="noopener noreferrer">查看 version.json</a>
-            <button id="checkRateBtn" type="button" class="mini-btn">重新拉取</button>
-          </div>
-        </div>
-
-        <div id="rateLimitBox" class="rate-grid">
-          <div class="rate-item">
-            <span class="rate-label">状态</span>
-            <strong id="rateStatus">检测中...</strong>
-          </div>
-          <div class="rate-item">
-            <span class="rate-label">数据源</span>
-            <strong id="rateLimit">-</strong>
-          </div>
-          <div class="rate-item">
-            <span class="rate-label">清单生成时间</span>
-            <strong id="rateRemaining">-</strong>
-          </div>
-          <div class="rate-item">
-            <span class="rate-label">文件总数</span>
-            <strong id="rateUsed">-</strong>
-          </div>
-          <div class="rate-item">
-            <span class="rate-label">本地状态</span>
-            <strong id="rateReset">-</strong>
-          </div>
-          <div class="rate-item">
-            <span class="rate-label">说明</span>
-            <strong id="rateHint">-</strong>
-          </div>
-        </div>
+        <div>同步：<strong id="syncStatus" role="status">检查中…</strong></div>
+        <div>推送：<strong id="pushStatus">连接中…</strong></div>
       </div>
 
       <!-- 目录浏览模块：优先显示 -->
@@ -133,12 +83,9 @@
         </div>
       </section>
 
-      <div class="footer-tip">
-        提示：页面优先显示目录浏览，下面保留按类型分组的总览。
-      </div>
     </div>
   </div>
 
-  <script src="./script.js"></script>
+  <script type="module" src="./script.js"></script>
 </body>
 </html>

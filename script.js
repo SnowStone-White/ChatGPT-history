@@ -1,17 +1,10 @@
+import { createReleaseSync, VERSION_CHECK_INTERVAL } from "./release-sync.js";
+
 const owner = "SnowStone-White";
 const repo = "ChatGPT-history";
 const fallbackBranch = "main";
 
-const MANIFEST_URL = "./manifest.json";
-const VERSION_URL = "./version.json";
-
-const CACHE_KEY = `repo-index-manifest-cache::${owner}/${repo}`;
-const VERSION_CACHE_KEY = `repo-index-version-cache::${owner}/${repo}`;
 const DIR_PATH_KEY = `repo-index-dir-path::${owner}/${repo}`;
-const CACHE_TTL = 10 * 60 * 1000;
-const VERSION_CHECK_INTERVAL = 30 * 1000;
-const AUTO_REFRESH_ON_UPDATE = false;
-const AUTO_REFRESH_DELAY = 3000;
 const THEME_KEY = "repo-index-theme-mode";
 
 const repoInfoEl = document.getElementById("repoInfo");
@@ -33,24 +26,10 @@ const typeFilterEl = document.getElementById("typeFilter");
 const refreshBtnEl = document.getElementById("refreshBtn");
 const themeSelectEl = document.getElementById("themeSelect");
 
-const checkRateBtnEl = document.getElementById("checkRateBtn");
-const rateStatusEl = document.getElementById("rateStatus");
-const rateLimitEl = document.getElementById("rateLimit");
-const rateRemainingEl = document.getElementById("rateRemaining");
-const rateUsedEl = document.getElementById("rateUsed");
-const rateResetEl = document.getElementById("rateReset");
-const rateHintEl = document.getElementById("rateHint");
-
-const updateBannerEl = document.getElementById("updateBanner");
-const updateBannerDetailEl = document.getElementById("updateBannerDetail");
-const updateNowBtnEl = document.getElementById("updateNowBtn");
-const dismissUpdateBtnEl = document.getElementById("dismissUpdateBtn");
+const syncStatusEl = document.getElementById("syncStatus");
+const pushStatusEl = document.getElementById("pushStatus");
 
 let allFiles = [];
-let currentVersion = null;
-let pendingVersion = null;
-let versionCheckTimer = null;
-let autoRefreshTimer = null;
 let currentDirPath = "";
 
 function escapeHtml(str) {
@@ -84,17 +63,6 @@ function getExtension(path) {
   return idx >= 0 ? name.slice(idx + 1).toLowerCase() : "";
 }
 
-function getFileType(path) {
-  const ext = getExtension(path);
-  if (["html", "htm"].includes(ext)) return "html";
-  if (["pdf"].includes(ext)) return "pdf";
-  if (["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "ico", "avif"].includes(ext)) return "image";
-  if (["md", "txt", "json", "csv", "xml", "yml", "yaml"].includes(ext)) return "text";
-  if (["js", "mjs", "cjs", "ts", "jsx", "tsx", "py", "java", "c", "cpp", "h", "hpp", "cs", "go", "rs", "php", "rb", "sh", "bat", "ps1", "css", "scss", "sql"].includes(ext)) return "code";
-  if (["zip", "rar", "7z", "tar", "gz"].includes(ext)) return "archive";
-  return "other";
-}
-
 function getGroupLabel(type) {
   const map = {
     html: "🌐 HTML 页面",
@@ -108,8 +76,7 @@ function getGroupLabel(type) {
   return map[type] || "📦 其他文件";
 }
 
-function getIcon(path) {
-  const type = getFileType(path);
+function getIcon(type) {
   const map = {
     html: "🌐",
     pdf: "📕",
@@ -140,7 +107,10 @@ function applyTheme(mode) {
 }
 
 function initTheme() {
-  const savedMode = localStorage.getItem(THEME_KEY) || "auto";
+  let savedMode = "auto";
+  try {
+    savedMode = localStorage.getItem(THEME_KEY) || "auto";
+  } catch {}
   themeSelectEl.value = savedMode;
   applyTheme(savedMode);
 }
@@ -148,7 +118,7 @@ function initTheme() {
 function bindThemeEvents() {
   themeSelectEl.addEventListener("change", () => {
     const mode = themeSelectEl.value;
-    localStorage.setItem(THEME_KEY, mode);
+    try { localStorage.setItem(THEME_KEY, mode); } catch {}
     applyTheme(mode);
   });
 }
@@ -168,118 +138,6 @@ function loadDirPath() {
   }
 }
 
-function loadCache() {
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || !parsed.time || !Array.isArray(parsed.files)) return null;
-    if (Date.now() - parsed.time > CACHE_TTL) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-function loadAnyCache() {
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return parsed && Array.isArray(parsed.files) ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveCache(data) {
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ time: Date.now(), ...data }));
-  } catch {}
-}
-
-function clearCache() {
-  try {
-    localStorage.removeItem(CACHE_KEY);
-  } catch {}
-}
-
-function saveVersionCache(data) {
-  try {
-    localStorage.setItem(VERSION_CACHE_KEY, JSON.stringify(data));
-  } catch {}
-}
-
-function loadVersionCache() {
-  try {
-    const raw = localStorage.getItem(VERSION_CACHE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
-}
-
-function setManifestStatus(status, hint, detail = {}) {
-  rateStatusEl.textContent = status;
-  rateStatusEl.className = "";
-  if (detail.className) rateStatusEl.classList.add(detail.className);
-  rateLimitEl.textContent = detail.source || "manifest.json";
-  rateRemainingEl.textContent = detail.generatedAt ? formatDate(detail.generatedAt) : "-";
-  rateUsedEl.textContent = detail.filesCount != null ? String(detail.filesCount) : "-";
-  rateResetEl.textContent = detail.cacheAge || "-";
-  rateHintEl.textContent = hint;
-}
-
-function normalizeVersion(version) {
-  if (!version || typeof version !== "object") {
-    throw new Error("version.json 格式不正确");
-  }
-  return {
-    owner: version.owner || owner,
-    repo: version.repo || repo,
-    branch: version.branch || fallbackBranch,
-    generatedAt: version.generatedAt || null,
-    filesCount: Number(version.filesCount || 0),
-    latestCommit: version.latestCommit || "",
-    source: version.source || "version.json"
-  };
-}
-
-function normalizeManifest(manifest) {
-  if (!manifest || !Array.isArray(manifest.files)) {
-    throw new Error("manifest.json 格式不正确：缺少 files 数组");
-  }
-  return {
-    owner: manifest.owner || owner,
-    repo: manifest.repo || repo,
-    branch: manifest.branch || fallbackBranch,
-    generatedAt: manifest.generatedAt || null,
-    files: manifest.files.map((file) => ({
-      path: file.path,
-      name: file.name || (file.path.split("/").pop() || file.path),
-      size: Number(file.size || 0),
-      type: file.type || getFileType(file.path),
-      lastModified: file.lastModified || null,
-      sha: file.sha || ""
-    }))
-  };
-}
-
-async function fetchVersion(forceRefresh = false) {
-  const url = forceRefresh ? `${VERSION_URL}?t=${Date.now()}` : VERSION_URL;
-  const res = await fetch(url, { cache: forceRefresh ? "no-store" : "default" });
-  if (!res.ok) throw new Error(`读取 version.json 失败：${res.status}`);
-  return normalizeVersion(await res.json());
-}
-
-async function fetchManifest(forceRefresh = false) {
-  const url = forceRefresh ? `${MANIFEST_URL}?t=${Date.now()}` : MANIFEST_URL;
-  const res = await fetch(url, { cache: forceRefresh ? "no-store" : "default" });
-  if (!res.ok) throw new Error(`读取 manifest.json 失败：${res.status}`);
-  return normalizeManifest(await res.json());
-}
-
 function filterFiles(files) {
   const keyword = searchInputEl.value.trim().toLowerCase();
   const type = typeFilterEl.value;
@@ -287,6 +145,7 @@ function filterFiles(files) {
   return files.filter((file) => {
     const matchedKeyword = !keyword || [
       file.path,
+      file.browsePath,
       file.name,
       getExtension(file.path),
       getGroupLabel(file.type)
@@ -355,12 +214,12 @@ function renderTypeGroups(files) {
         <ul class="file-list">
           ${items.map((file) => `
             <li class="file-item">
-              <div class="file-icon">${getIcon(file.path)}</div>
+              <div class="file-icon">${getIcon(file.type)}</div>
               <div class="file-main">
-                <a class="file-link" href="${toPagesUrl(file.path)}" target="_blank" rel="noopener noreferrer">
+                <a class="file-link" href="${toPagesUrl(file.viewPath)}" target="_blank" rel="noopener noreferrer">
                   ${escapeHtml(file.name)}
                 </a>
-                <div class="file-path">${escapeHtml(file.path)}</div>
+                <div class="file-path">${escapeHtml(file.browsePath)}</div>
               </div>
               <div class="file-meta">
                 <div class="meta-line">${formatBytes(file.size)}</div>
@@ -377,46 +236,25 @@ function renderTypeGroups(files) {
 }
 
 function buildDirectoryView(files, dirPath) {
-  const filtered = filterFiles(files);
-
+  const prefix = dirPath ? `${dirPath}/` : "";
   const dirs = new Map();
   const directFiles = [];
 
-  for (const file of filtered) {
-    const rawPath = file.path || "";
-    const parts = rawPath.split("/");
-
-    if (!dirPath) {
-      if (parts.length === 1) {
-        directFiles.push(file);
-      } else {
-        const first = parts[0];
-        if (!dirs.has(first)) dirs.set(first, { name: first, count: 0 });
-        dirs.get(first).count += 1;
-      }
-    } else {
-      const prefix = `${dirPath}/`;
-      if (!rawPath.startsWith(prefix)) continue;
-
-      const remain = rawPath.slice(prefix.length);
-      if (!remain) continue;
-
-      const remainParts = remain.split("/");
-      if (remainParts.length === 1) {
-        directFiles.push(file);
-      } else {
-        const first = remainParts[0];
-        const full = `${dirPath}/${first}`;
-        if (!dirs.has(full)) dirs.set(full, { name: first, fullPath: full, count: 0 });
-        dirs.get(full).count += 1;
-      }
+  for (const file of filterFiles(files)) {
+    if (!file.browsePath.startsWith(prefix)) continue;
+    const localPath = file.browsePath.slice(prefix.length);
+    const slash = localPath.indexOf("/");
+    if (slash === -1) {
+      directFiles.push(file);
+      continue;
     }
+    const name = localPath.slice(0, slash);
+    if (!dirs.has(name)) dirs.set(name, { name, fullPath: prefix + name, count: 0 });
+    dirs.get(name).count += 1;
   }
 
   const dirList = [...dirs.values()].sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
-  const fileList = sortFiles(directFiles);
-
-  return { dirList, fileList };
+  return { dirList, fileList: sortFiles(directFiles) };
 }
 
 function renderBreadcrumb(path) {
@@ -492,12 +330,12 @@ function renderDirectoryModule(files) {
         <ul class="file-list">
           ${fileList.map((file) => `
             <li class="file-item">
-              <div class="file-icon">${getIcon(file.path)}</div>
+              <div class="file-icon">${getIcon(file.type)}</div>
               <div class="file-main">
-                <a class="file-link" href="${toPagesUrl(file.path)}" target="_blank" rel="noopener noreferrer">
+                <a class="file-link" href="${toPagesUrl(file.viewPath)}" target="_blank" rel="noopener noreferrer">
                   ${escapeHtml(file.name)}
                 </a>
-                <div class="file-path">${escapeHtml(file.path)}</div>
+                <div class="file-path">${escapeHtml(file.browsePath)}</div>
               </div>
               <div class="file-meta">
                 <div class="meta-line">${formatBytes(file.size)}</div>
@@ -521,166 +359,55 @@ function renderDirectoryModule(files) {
   });
 }
 
-function showUpdateBanner(latestVersion) {
-  pendingVersion = latestVersion;
-  updateBannerDetailEl.textContent = `当前版本：${formatDate(currentVersion)}，新版本：${formatDate(latestVersion)}`;
-  updateBannerEl.classList.remove("hidden");
-
-  if (AUTO_REFRESH_ON_UPDATE) {
-    if (autoRefreshTimer) clearTimeout(autoRefreshTimer);
-    autoRefreshTimer = setTimeout(() => applyUpdateNow(), AUTO_REFRESH_DELAY);
-  }
-}
-
-function hideUpdateBanner() {
-  pendingVersion = null;
-  updateBannerEl.classList.add("hidden");
-  if (autoRefreshTimer) {
-    clearTimeout(autoRefreshTimer);
-    autoRefreshTimer = null;
-  }
-}
-
-async function applyUpdateNow() {
-  hideUpdateBanner();
-  clearCache();
-  await loadData(true);
-}
-
-async function checkForUpdates(silent = true) {
-  try {
-    const latest = await fetchVersion(true);
-    saveVersionCache(latest);
-
-    const latestVersion = latest.generatedAt || null;
-    if (!latestVersion) return;
-
-    if (!currentVersion) {
-      currentVersion = latestVersion;
-      versionInfoEl.textContent = formatDate(currentVersion);
-      return;
-    }
-
-    if (latestVersion !== currentVersion && latestVersion !== pendingVersion) {
-      showUpdateBanner(latestVersion);
-      setManifestStatus("发现新版本", "后台检测到新的文件索引，可点击“立即更新”同步。", {
-        className: "rate-warn",
-        source: VERSION_URL,
-        generatedAt: latest.generatedAt,
-        filesCount: latest.filesCount,
-        cacheAge: "检测到更新"
-      });
-    } else if (!pendingVersion && !silent) {
-      setManifestStatus("已是最新", "当前页面已经是最新文件索引。", {
-        className: "rate-ok",
-        source: VERSION_URL,
-        generatedAt: latest.generatedAt,
-        filesCount: latest.filesCount,
-        cacheAge: "已检查"
-      });
-    }
-  } catch (err) {
-    if (!silent) {
-      setManifestStatus("检查失败", `version.json 检查失败：${err.message}`, {
-        className: "rate-danger",
-        source: VERSION_URL,
-        generatedAt: null,
-        filesCount: null,
-        cacheAge: "检查失败"
-      });
+function renderManifest(manifest, release, cacheLabel) {
+  const directories = new Set();
+  for (const file of manifest.files) {
+    const parts = file.browsePath.split("/");
+    parts.pop();
+    while (parts.length) {
+      directories.add(parts.join("/"));
+      parts.pop();
     }
   }
-}
+  let path = currentDirPath;
+  while (path && !directories.has(path)) {
+    path = path.split("/").slice(0, -1).join("/");
+  }
+  if (path !== currentDirPath) saveDirPath(path);
 
-function hydratePage(manifest, cacheLabel) {
-  currentVersion = manifest.generatedAt || null;
-  versionInfoEl.textContent = formatDate(currentVersion);
-
+  allFiles = manifest.files;
   repoInfoEl.textContent = `${manifest.owner || owner} / ${manifest.repo || repo}`;
   branchInfoEl.textContent = manifest.branch || fallbackBranch;
   cacheInfoEl.textContent = cacheLabel;
-  updateInfoEl.textContent = formatDate(manifest.generatedAt);
-
-  allFiles = manifest.files || [];
+  updateInfoEl.textContent = formatDate(release.generatedAt);
+  versionInfoEl.textContent = release.sourceCommit.slice(0, 7);
+  syncStatusEl.textContent = cacheLabel;
   renderDirectoryModule(allFiles);
   renderTypeGroups(allFiles);
 }
 
-async function loadData(forceRefresh = false) {
-  directoryAreaEl.innerHTML = `<div class="empty">正在读取目录…</div>`;
-  contentAreaEl.innerHTML = `<div class="empty">正在读取文件索引…</div>`;
-
-  if (!forceRefresh) {
-    const cached = loadCache();
-    if (cached) {
-      hydratePage(cached, "命中");
-      setManifestStatus("使用缓存", "当前页面优先读取本地缓存的 manifest.json，然后后台静默检查是否有新版本。", {
-        className: "rate-ok",
-        source: "manifest.json",
-        generatedAt: cached.generatedAt,
-        filesCount: cached.files.length,
-        cacheAge: "本地缓存有效"
-      });
-      checkForUpdates(true);
-      return;
+const releases = createReleaseSync({
+  onManifest: renderManifest,
+  onStatus(message, hasManifest) {
+    syncStatusEl.textContent = message;
+    if (!hasManifest) {
+      directoryAreaEl.innerHTML = `<div class="error">${escapeHtml(message)}</div>`;
+      contentAreaEl.innerHTML = "";
     }
   }
+});
 
+async function enableNotifications() {
   try {
-    const manifest = await fetchManifest(forceRefresh);
-    hydratePage(manifest, forceRefresh ? "已刷新" : "新加载");
-    saveCache(manifest);
-
-    const versionMeta = {
-      owner: manifest.owner || owner,
-      repo: manifest.repo || repo,
-      branch: manifest.branch || fallbackBranch,
-      generatedAt: manifest.generatedAt || null,
-      filesCount: manifest.files.length,
-      latestCommit: manifest.latestCommit || "",
-      source: "manifest.json"
-    };
-    saveVersionCache(versionMeta);
-
-    setManifestStatus("静态清单", "页面已读取仓库内的 manifest.json，并将继续后台检查 version.json。", {
-      className: "rate-ok",
-      source: MANIFEST_URL,
-      generatedAt: manifest.generatedAt,
-      filesCount: manifest.files.length,
-      cacheAge: forceRefresh ? "刚刚刷新" : "已同步"
+    const { subscribeToRelease } = await import("./firebase-release.js");
+    const unsubscribe = subscribeToRelease(releases.receiveRelease, (state) => {
+      pushStatusEl.textContent = state === "connected" ? "Firebase 已连接" : "等待 Firebase，定期校验";
     });
-
-    hideUpdateBanner();
-  } catch (err) {
-    const stale = loadAnyCache();
-    if (stale) {
-      hydratePage(stale, "过期缓存");
-      setManifestStatus("离线回退", `manifest.json 读取失败，已回退到旧缓存：${err.message}`, {
-        className: "rate-warn",
-        source: MANIFEST_URL,
-        generatedAt: stale.generatedAt,
-        filesCount: stale.files.length,
-        cacheAge: "旧缓存"
-      });
-      return;
-    }
-
-    const msg = `<div class="error">加载失败：${escapeHtml(err.message)}</div>`;
-    directoryAreaEl.innerHTML = msg;
-    contentAreaEl.innerHTML = msg;
+    if (unsubscribe) return;
+  } catch {
+    // The same-origin version file remains available independently of Firebase.
   }
-}
-
-function startVersionPolling() {
-  if (versionCheckTimer) clearInterval(versionCheckTimer);
-  versionCheckTimer = setInterval(() => checkForUpdates(true), VERSION_CHECK_INTERVAL);
-}
-
-function initVersionInfo() {
-  const cachedVersion = loadVersionCache();
-  if (cachedVersion?.generatedAt) {
-    versionInfoEl.textContent = formatDate(cachedVersion.generatedAt);
-  }
+  pushStatusEl.textContent = "Pages 定期校验";
 }
 
 searchInputEl.addEventListener("input", () => {
@@ -698,23 +425,7 @@ sortSelectEl.addEventListener("change", () => {
   renderTypeGroups(allFiles);
 });
 
-refreshBtnEl.addEventListener("click", async () => {
-  clearCache();
-  hideUpdateBanner();
-  await loadData(true);
-});
-
-checkRateBtnEl.addEventListener("click", async () => {
-  await checkForUpdates(false);
-});
-
-updateNowBtnEl.addEventListener("click", async () => {
-  await applyUpdateNow();
-});
-
-dismissUpdateBtnEl.addEventListener("click", () => {
-  hideUpdateBanner();
-});
+refreshBtnEl.addEventListener("click", () => releases.check({ force: true }));
 
 goRootBtnEl.addEventListener("click", () => {
   saveDirPath("");
@@ -729,17 +440,17 @@ goParentBtnEl.addEventListener("click", () => {
   renderDirectoryModule(allFiles);
 });
 
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") checkForUpdates(true);
-});
+function checkWhileVisible() {
+  if (document.visibilityState === "visible") releases.check();
+}
 
-window.addEventListener("focus", () => {
-  checkForUpdates(true);
-});
+document.addEventListener("visibilitychange", checkWhileVisible);
+window.addEventListener("focus", checkWhileVisible);
+window.addEventListener("online", checkWhileVisible);
+setInterval(checkWhileVisible, VERSION_CHECK_INTERVAL);
 
 initTheme();
 bindThemeEvents();
-initVersionInfo();
-saveDirPath(loadDirPath());
-loadData();
-startVersionPolling();
+currentDirPath = loadDirPath();
+releases.start();
+enableNotifications();
