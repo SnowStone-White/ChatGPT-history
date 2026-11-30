@@ -62,6 +62,41 @@
 
 .html-note-original span { color: var(--accent); }
 
+.html-note-layout {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.html-note-toc {
+  align-self: start;
+  padding: 10px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.html-note-toc summary { cursor: pointer; font-weight: 700; }
+.html-note-toc ol { margin: 8px 0 0; padding: 0; list-style: none; max-height: min(52vh, 27rem); overflow: auto; }
+.html-note-toc button {
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  text-align: start;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.html-note-toc :is(button:hover, button[aria-current="location"]) {
+  color: var(--accent-text);
+  background: var(--accent-wash);
+}
+@media (min-width: 901px) {
+  .html-note-layout:has(.html-note-toc:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem); }
+  .html-note-toc { grid-column: 2; grid-row: 1; }
+  .html-note-surface { grid-column: 1; grid-row: 1; }
+}
 .html-note-surface {
   position: relative;
   display: grid;
@@ -122,6 +157,7 @@
 
 /* Theme overlay for the chat export template. Other HTML pages keep their original styles. */
 .html-note-export {
+  scrollbar-color: var(--note-accent) var(--note-bg);
   color-scheme: dark;
   --note-bg: #121629;
   --note-surface: #171b2e;

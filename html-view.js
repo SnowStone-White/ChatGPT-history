@@ -5,9 +5,13 @@ const status = document.getElementById("htmlNoteStatus");
 const template = document.getElementById("htmlNoteFrame");
 const original = document.getElementById("htmlNoteOriginal");
 const sourceUrl = new URL(original.href);
-const stylesheetUrl = new URL("./html-view.css", import.meta.url).href;
+const stylesheetUrl = new URL("./html-view.css?v=reading-1", import.meta.url).href;
 const frame = template.content.firstElementChild.cloneNode();
 const themeMessage = "notebook-html-note-theme";
+const readingMessage = "notebook-html-note-reading";
+const outline = document.querySelector("[data-html-toc]");
+const outlineList = outline.querySelector("ol");
+let frameNavigationEnabled = false;
 
 sourceUrl.search = location.search;
 sourceUrl.hash = location.hash;
@@ -17,6 +21,102 @@ initializeTheme();
 function escapeAttribute(value) {
   return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
 }
+
+// This function runs inside the opaque-origin iframe. It exposes only navigation state.
+function installFrameNavigation(channel) {
+  const sections = [...document.querySelectorAll(".bubble-user, .bubble-gpt :is(h1,h2,h3,h4)")]
+    .map((element) => ({ element, label: element.textContent.trim().replace(/\s+/g, " ").slice(0, 76) }))
+    .filter(({ label }) => label).slice(0, 250);
+  const send = (event, payload) => parent.postMessage({ type: channel, event, ...payload }, "*");
+  send("outline", { labels: sections.map(({ label }) => label) });
+  let scheduled = false;
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      const distance = document.documentElement.scrollHeight - innerHeight;
+      const progress = distance > 0 ? Math.min(1, Math.max(0, scrollY / distance)) : 0;
+      const line = progress >= .998 ? innerHeight : 120;
+      let left = 0;
+      let right = sections.length;
+      while (left < right) {
+        const middle = Math.floor((left + right) / 2);
+        if (sections[middle].element.getBoundingClientRect().top <= line) left = middle + 1;
+        else right = middle;
+      }
+      send("progress", { progress, active: left - 1 });
+    });
+  }
+  addEventListener("scroll", schedule, { passive: true });
+  addEventListener("resize", schedule);
+  if (typeof ResizeObserver === "function") new ResizeObserver(schedule).observe(document.body);
+  addEventListener("pointerdown", (event) => {
+    if (event.button === 0 && event.pointerType === "mouse") send("click", { x: event.clientX, y: event.clientY });
+  }, { passive: true });
+  addEventListener("message", (event) => {
+    if (event.source !== parent || event.data?.type !== channel) return;
+    const behavior = event.data.animated && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant";
+    if (event.data.event === "top") scrollTo({ top: 0, behavior });
+    if (event.data.event === "chapter" && Number.isInteger(event.data.index)) {
+      const heading = sections[event.data.index]?.element;
+      if (heading) scrollTo({ top: scrollY + heading.getBoundingClientRect().top - 12, behavior });
+    }
+  });
+  schedule();
+}
+
+function renderOutline(labels) {
+  outlineList.replaceChildren(...[...labels.slice(0, 250).entries()]
+    .filter(([, label]) => typeof label === "string")
+    .map(([index, label]) => {
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label.slice(0, 76);
+      button.dataset.chapter = String(index);
+      item.append(button);
+      return item;
+    }));
+  outline.open = matchMedia("(min-width: 901px)").matches;
+  outline.hidden = !outlineList.childElementCount;
+}
+
+window.addEventListener("message", (event) => {
+  if (!frameNavigationEnabled || event.source !== frame.contentWindow || event.origin !== "null" || event.data?.type !== readingMessage) return;
+  const data = event.data;
+  if (data.event === "outline" && Array.isArray(data.labels)) renderOutline(data.labels);
+  if (data.event === "progress" && Number.isFinite(data.progress)) {
+    document.dispatchEvent(new CustomEvent("notebook-frame-progress", { detail: Math.max(0, Math.min(1, data.progress)) }));
+    const active = Number.isInteger(data.active) ? outlineList.children[data.active]?.firstElementChild : null;
+    if (active?.getAttribute("aria-current") !== "location") {
+      outlineList.querySelector("[aria-current]")?.removeAttribute("aria-current");
+      active?.setAttribute("aria-current", "location");
+    }
+  }
+  if (data.event === "click" && Number.isFinite(data.x) && Number.isFinite(data.y)) {
+    const bounds = frame.getBoundingClientRect();
+    if (data.x < 0 || data.y < 0 || data.x > bounds.width || data.y > bounds.height) return;
+    document.dispatchEvent(new CustomEvent("notebook-frame-click", { detail: {
+      button: 0, pointerType: "mouse", clientX: bounds.left + data.x, clientY: bounds.top + data.y,
+    } }));
+  }
+});
+
+outlineList.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-chapter]");
+  if (!button) return;
+  const animated = document.documentElement.dataset.effects === "on";
+  frame.contentWindow?.postMessage({ type: readingMessage, event: "chapter", animated, index: Number(button.dataset.chapter) }, "*");
+  if (!matchMedia("(min-width: 901px)").matches) {
+    outline.open = false;
+    outline.querySelector("summary").focus({ preventScroll: true });
+  }
+});
+
+document.addEventListener("notebook-frame-top", (event) => {
+  frame.contentWindow?.postMessage({ type: readingMessage, event: "top", animated: event.detail }, "*");
+});
 
 function createThemedDocument(source, themeStyles) {
   const head = source.slice(0, 65536).match(/(<head\b[^>]*>)([\s\S]*?)(<\/head\s*>)/i);
@@ -31,6 +131,7 @@ function createThemedDocument(source, themeStyles) {
       const root = document.documentElement;
       root.classList.add("html-note-export");
       root.dataset.notebookTheme = ${JSON.stringify(currentTheme)};
+      addEventListener("DOMContentLoaded", () => (${installFrameNavigation.toString()})(${JSON.stringify(readingMessage)}), { once: true });
       addEventListener("message", (event) => {
         if (event.source !== parent || event.data?.type !== ${JSON.stringify(themeMessage)}) return;
         const theme = event.data.theme;
@@ -64,6 +165,7 @@ async function showNote() {
   }
 
   if (themedPage) {
+    frameNavigationEnabled = true;
     frame.allow = "clipboard-write *";
     frame.srcdoc = themedPage;
     document.addEventListener("notebook-theme-change", syncTheme);
