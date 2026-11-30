@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="夜读笔记的文件目录、本地预览命令和 GitHub Pages 自动发布流程。">
+  <title>笔记维护与发布 · 夜读笔记</title>
+  <link rel="stylesheet" href="../style.css?v=reading-polish">
+  <link rel="stylesheet" href="../effects.css?v=reading-polish">
+  <link rel="stylesheet" href="./docs.css">
+</head>
+<body class="docs-page article-page">
+  <a class="skip-link" href="#docsMain">跳到说明正文</a>
+  <header class="site-header docs-site-header">
+    <a class="brand" href="../" aria-label="夜读笔记首页">
+      <span class="brand-mark" aria-hidden="true">✦</span><span>夜读笔记</span>
+    </a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="../">首页</a>
+      <a href="../archive.html?dir=">档案</a>
+      <a href="./" aria-current="true">网站说明</a>
+    </nav>
+    <div class="header-tools">
+      <label class="theme-control">
+        <span aria-hidden="true">◐</span>
+        <select id="themeSelect" aria-label="外观">
+          <option value="auto">自动</option><option value="light">浅色</option><option value="dark" selected>深色</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <main class="site-main docs-main" id="docsMain" tabindex="-1">
+    <header class="docs-hero">
+      <h1>笔记维护与发布</h1>
+      <p>用 GitHub 提交笔记、附件和说明源码。合并后由工作流生成阅读页、更新档案，并发布到网站。</p>
+    </header>
+    <div class="docs-layout">
+      <nav class="docs-menu" aria-label="说明目录">
+        <ul>
+          <li><a href="./">网站导览</a></li>
+          <li><a href="./design.html">页面与交互设计</a></li>
+          <li><a href="./architecture.html">技术栈与数据流</a></li>
+          <li><a href="./publishing.html" aria-current="page">笔记维护与发布</a></li>
+        </ul>
+      </nav>
+      <article class="docs-content" aria-label="笔记维护与发布正文">
+        <section aria-labelledby="paths">
+          <h2 id="paths">新建分类与笔记</h2>
+          <p>在 GitHub 新建文件时输入 <code>notes/分类名/笔记名.md</code>，提交后路径中的分类会出现在档案里。可以继续加子目录，也可以上传 HTML、图片及其他附件。</p>
+          <pre tabindex="0" aria-label="笔记目录示例"><code>notes/
+  论文笔记/
+    公式推导.md
+    模型检测/
+      阅读记录.html
+    图表/
+      图一.png</code></pre>
+          <p>图片和配套文件可以用相对路径引用。例如，上面这篇 Markdown 可以用 <code>![图一](图表/图一.png)</code>。仓库根目录的旧 Markdown 和 HTML 归入「未分类」，原有专门分类继续显示。</p>
+        </section>
+        <section aria-labelledby="publish">
+          <h2 id="publish">发布和更新</h2>
+          <ol>
+            <li>提交准备公开的笔记和附件，合并到 <code>main</code>。</li>
+            <li>在 GitHub Actions 查看 <strong>Build and publish notes</strong>。构建成功后，工作流部署 GitHub Pages。</li>
+            <li>打开档案确认笔记出现。已配置 Firebase 的站点会在核对线上清单后自动推送版本，日常提交由工作流完成通知。</li>
+          </ol>
+          <p>推送暂不可用时，档案仍可通过 Pages 版本检查同步，也可以点「检查更新」。发布检查时可以分别查看 Pages 部署和 Firebase 通知的结果。</p>
+          <ul class="docs-source-links">
+            <li><a href="https://github.com/SnowStone-White/ChatGPT-history/actions/workflows/deploy-pages.yml">查看发布运行记录</a></li>
+            <li><a href="https://github.com/SnowStone-White/ChatGPT-history/blob/main/README.md#首次配置">查看首次配置说明</a></li>
+          </ul>
+        </section>
+        <section aria-labelledby="preview">
+          <h2 id="preview">本地预览</h2>
+          <p>使用 Node.js 24 和 npm 构建，在仓库根目录执行以下命令。最后一行使用 Python 启动静态预览。</p>
+          <pre tabindex="0" aria-label="本地预览命令"><code>npm ci
+npm run build
+python -m http.server --directory dist 8000</code></pre>
+          <p>浏览器打开 <code>http://localhost:8000/</code> 查看首页，打开 <code>/docs/</code> 查看这些说明。维护说明时直接修改 <code>docs/</code> 下的 HTML 和样式。新增说明页时，在 <code>tools/build-site.mjs</code> 的前端文件清单里添加对应路径。</p>
+        </section>
+        <section aria-labelledby="admin">
+          <h2 id="admin">可选的站内管理</h2>
+          <p>日常维护可以直接使用 GitHub。部署并接入管理服务后，档案页才会显示管理入口。站内管理通过 GitHub App 验证仓库所有者，账号凭据保存在部署平台的 Secrets 等配置中。</p>
+          <ul class="docs-source-links">
+            <li><a href="https://github.com/SnowStone-White/ChatGPT-history/blob/main/admin/README.md">查看管理服务部署说明</a></li>
+          </ul>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <span>✦ <span>夜读笔记</span></span>
+    <a href="https://github.com/SnowStone-White/ChatGPT-history/tree/main/docs">查看说明页源码 <span aria-hidden="true">↗</span></a>
+  </footer>
+  <script type="module">
+    import { initializeTheme } from "../theme.js";
+    initializeTheme();
+  </script>
+  <script type="module" src="../effects.js?v=reading-polish"></script>
+</body>
+</html>

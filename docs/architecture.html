@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="夜读笔记的技术栈、静态构建、Markdown 与 HTML 阅读页实现，以及 GitHub Pages 和 Firebase 的分工。">
+  <title>技术栈与数据流 · 夜读笔记</title>
+  <link rel="stylesheet" href="../style.css?v=reading-polish">
+  <link rel="stylesheet" href="../effects.css?v=reading-polish">
+  <link rel="stylesheet" href="./docs.css">
+</head>
+<body class="docs-page article-page">
+  <a class="skip-link" href="#docsMain">跳到说明正文</a>
+  <header class="site-header docs-site-header">
+    <a class="brand" href="../" aria-label="夜读笔记首页">
+      <span class="brand-mark" aria-hidden="true">✦</span><span>夜读笔记</span>
+    </a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="../">首页</a>
+      <a href="../archive.html?dir=">档案</a>
+      <a href="./" aria-current="true">网站说明</a>
+    </nav>
+    <div class="header-tools">
+      <label class="theme-control">
+        <span aria-hidden="true">◐</span>
+        <select id="themeSelect" aria-label="外观">
+          <option value="auto">自动</option><option value="light">浅色</option><option value="dark" selected>深色</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <main class="site-main docs-main" id="docsMain" tabindex="-1">
+    <header class="docs-hero">
+      <h1>技术栈与数据流</h1>
+      <p>GitHub 保存笔记源码，GitHub Pages 提供已构建的页面和文件清单，Firebase Realtime Database 通知浏览器有新版本可读。</p>
+    </header>
+    <div class="docs-layout">
+      <nav class="docs-menu" aria-label="说明目录">
+        <ul>
+          <li><a href="./">网站导览</a></li>
+          <li><a href="./design.html">页面与交互设计</a></li>
+          <li><a href="./architecture.html" aria-current="page">技术栈与数据流</a></li>
+          <li><a href="./publishing.html">笔记维护与发布</a></li>
+        </ul>
+      </nav>
+      <article class="docs-content" aria-label="技术栈与数据流正文">
+        <section aria-labelledby="stack">
+          <h2 id="stack">技术栈</h2>
+          <dl class="docs-stack">
+            <div><dt>网站前端</dt><dd>HTML、CSS 和原生 JavaScript 模块。搜索、筛选、主题、目录和动效在浏览器中运行。</dd></div>
+            <div><dt>构建</dt><dd>Node.js 24 和 npm。unified、remark、rehype 生成 Markdown 阅读页，KaTeX 排版公式，esbuild 打包 Firebase 客户端并压缩 HTML 目录使用的 KaTeX 模块。</dd></div>
+            <div><dt>托管与通知</dt><dd>GitHub Actions 构建并部署 GitHub Pages。Firebase Realtime Database 保存最新已发布版本的元数据。</dd></div>
+            <div><dt>可选管理服务</dt><dd>Cloudflare Worker 与 GitHub App 支持站内管理。部署后，授权的仓库所有者可以上传、编辑 Markdown 或删除笔记，变更会提交回 GitHub。</dd></div>
+          </dl>
+        </section>
+        <section aria-labelledby="release-flow">
+          <h2 id="release-flow">一次更新怎样到达浏览器</h2>
+          <ol>
+            <li><strong>提交笔记</strong>。维护者把笔记与附件提交到 GitHub，合并到 <code>main</code> 后进入发布流程。</li>
+            <li><strong>构建与部署</strong>。Actions 生成 <code>dist/</code> 中的阅读页、<code>version.json</code> 和带构建标识的 <code>manifest.&lt;buildId&gt;.json</code>，并部署到 Pages。</li>
+            <li><strong>核对并通知</strong>。工作流检查线上清单与本次构建一致，再把版本元数据写入 Firebase 的 <code>/releases/latest</code>。</li>
+            <li><strong>刷新索引</strong>。已打开的首页和档案接到新版本后，从 Pages 读取对应的清单。打开具体笔记时，浏览器再读取该阅读页。</li>
+          </ol>
+          <p>浏览器会保存最近一次可用的清单，分类和搜索直接使用这份数据。首页和档案还会在打开、重新可见或前台定期检查 Pages 版本，浏览时的索引请求集中在版本文件和静态清单。</p>
+          <ul class="docs-source-links">
+            <li><a href="https://github.com/SnowStone-White/ChatGPT-history/blob/main/.github/workflows/deploy-pages.yml">查看发布工作流</a></li>
+            <li><a href="https://github.com/SnowStone-White/ChatGPT-history/blob/main/release-sync.js">查看浏览器同步逻辑</a></li>
+          </ul>
+        </section>
+        <section aria-labelledby="rendering">
+          <h2 id="rendering">阅读页怎样生成</h2>
+          <h3>Markdown 预渲染</h3>
+          <p>构建阶段处理标题、锚点、相对链接、表格和公式，再输出 <code>read/</code> 下的静态 HTML。标题与目录共享构建结果。长文在浏览器里分段布局，公式密集时使用更紧凑的 MathML。</p>
+          <h3>HTML 原页与阅读外壳</h3>
+          <p>构建保留原始 HTML，并生成 <code>view/</code> 下的阅读外壳。正文在带 <code>sandbox</code> 的 iframe 中显示。兼容的对话模板通过 <code>postMessage</code> 交换主题和章节状态，外壳负责目录和返回顶部等交互。</p>
+          <ul class="docs-source-links">
+            <li><a href="https://github.com/SnowStone-White/ChatGPT-history/blob/main/tools/render-note.mjs">查看 Markdown 渲染器</a></li>
+            <li><a href="https://github.com/SnowStone-White/ChatGPT-history/blob/main/html-view.js">查看 HTML 阅读逻辑</a></li>
+          </ul>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <span>✦ <span>夜读笔记</span></span>
+    <a href="./publishing.html">去看维护与发布 <span aria-hidden="true">→</span></a>
+  </footer>
+  <script type="module">
+    import { initializeTheme } from "../theme.js";
+    initializeTheme();
+  </script>
+  <script type="module" src="../effects.js?v=reading-polish"></script>
+</body>
+</html>
