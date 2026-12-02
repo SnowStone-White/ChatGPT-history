@@ -11,8 +11,8 @@
   <link rel="stylesheet" href="./effects.css?v=reading-polish">
   <link rel="stylesheet" href="./assets/katex/katex.min.css">
   <link rel="stylesheet" href="./article.css?v=chapter-history">
-  <link rel="stylesheet" href="./private.css?v=owner-status">
-  <script type="module" src="./private.js?v=owner-status"></script>
+  <link rel="stylesheet" href="./private.css?v=cloudflare-auth">
+  <script type="module" src="./private.js?v=cloudflare-auth"></script>
   <script type="module" src="./effects.js?v=reading-polish"></script>
 </head>
 <body class="article-page private-page">
@@ -44,9 +44,10 @@
       <noscript><p>启用 JavaScript 后可在此验证身份。</p></noscript>
       <form id="privateLogin" hidden>
         <label>邮箱 <input name="email" type="email" autocomplete="username" required></label>
-        <label>密码 <input name="password" type="password" autocomplete="current-password" required></label>
+        <label><span id="ownerCredentialLabel">密码</span> <input name="password" type="password" autocomplete="current-password" required></label>
         <button class="owner-button" type="submit">登录</button>
       </form>
+      <a class="private-fallback" id="privateFallback" hidden>Firebase 备用登录</a>
     </section>
     <section id="privateContent" aria-label="保密笔记" hidden></section>
   </main>

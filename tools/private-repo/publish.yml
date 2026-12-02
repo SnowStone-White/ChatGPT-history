@@ -31,6 +31,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+        id: publisher-deps
         working-directory: publisher
       - name: Upload private notes to Firebase
         run: npm run publish:private -- ../confidential
@@ -39,3 +40,10 @@ jobs:
           FIREBASE_WEB_CONFIG: ${{ vars.FIREBASE_WEB_CONFIG }}
           FIREBASE_PRIVATE_PUBLISHER_EMAIL: ${{ vars.FIREBASE_PRIVATE_PUBLISHER_EMAIL }}
           FIREBASE_PRIVATE_PUBLISHER_PASSWORD: ${{ secrets.FIREBASE_PRIVATE_PUBLISHER_PASSWORD }}
+      - name: Upload private notes to Cloudflare
+        if: ${{ !cancelled() && steps.publisher-deps.outcome == 'success' && vars.CLOUDFLARE_PRIVATE_URL != '' }}
+        run: node tools/publish-cloudflare.mjs ../confidential
+        working-directory: publisher
+        env:
+          CLOUDFLARE_PRIVATE_URL: ${{ vars.CLOUDFLARE_PRIVATE_URL }}
+          CLOUDFLARE_PRIVATE_PUBLISH_KEY: ${{ secrets.CLOUDFLARE_PRIVATE_PUBLISH_KEY }}

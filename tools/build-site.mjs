@@ -8,7 +8,8 @@ import { renderHtmlNote } from "./render-html-note.mjs";
 import { renderNote } from "./render-note.mjs";
 
 const repoRoot = fs.realpathSync(process.cwd());
-const outDir = path.join(repoRoot, "dist");
+const cloudflarePrivate = process.env.NOTES_CLOUDFLARE_BUILD === "1";
+const outDir = path.join(repoRoot, cloudflarePrivate ? "dist-cloudflare" : "dist");
 const require = createRequire(import.meta.url);
 const legacyNotes = "FGTCTLC论文笔记";
 const markdownPattern = /\.(?:md|markdown)$/i;
@@ -24,7 +25,7 @@ const standaloneGuides = new Set(guideRedirects.values());
 const frontendFiles = [
   "index.html", "home.css", "home.js", "archive.html", "script.js", "style.css", "theme.js",
   "release-sync.js", "article.css", "reader.js", "html-view.css", "html-view.js", "effects.js", "effects.css",
-  "private.html", "private.css", "private.js", "private-entry.js",
+  "private.html", "private.css", "private.js", "private-entry.js", "cloudflare-private.js",
 ];
 const adminFiles = ["admin.css", "admin.js", "admin-preview.js"];
 const outputHashes = new Map();
@@ -124,16 +125,34 @@ function copyFrontend() {
     }
     adminUrl = url.href;
   }
-  writeAsset("site-config.js", `export const adminUrl = ${JSON.stringify(adminUrl)};\n`);
+  const cloudflareOrigin = process.env.NOTES_CLOUDFLARE_URL?.trim();
+  let privatePrimaryUrl = "";
+  if (cloudflareOrigin && !cloudflarePrivate) {
+    const url = new URL(cloudflareOrigin);
+    if (url.protocol !== "https:" || url.username || url.password || url.port
+        || url.pathname !== "/" || url.search || url.hash || !url.hostname.endsWith(".pages.dev")) {
+      throw new Error("NOTES_CLOUDFLARE_URL must be the HTTPS root of the Cloudflare Pages site.");
+    }
+    privatePrimaryUrl = new URL("private.html", url).href;
+  }
+  writeAsset("site-config.js", `export const adminUrl = ${JSON.stringify(adminUrl)};\n`
+    + `export const cloudflarePrivate = ${cloudflarePrivate};\n`
+    + `export const privatePrimaryUrl = ${JSON.stringify(privatePrimaryUrl)};\n`);
 
   const adminSource = path.join(repoRoot, "admin", "public");
   const adminPage = fs.readFileSync(path.join(adminSource, "index.html"), "utf8");
   writeAsset("manage/index.html", adminPage.replace('<html lang="zh-CN">', '<html lang="zh-CN" data-static-admin>'));
   for (const relPath of adminFiles) copyAsset(`manage/${relPath}`, path.join(adminSource, relPath));
 
-  for (const name of ["firebase-release.js", "firebase-private.js"]) {
-    const firebaseBundle = path.join(repoRoot, ".build", name);
-    if (fs.existsSync(firebaseBundle)) copyAsset(name, firebaseBundle);
+  if (cloudflarePrivate) {
+    copyAsset("_worker.js", path.join(repoRoot, "cloudflare", "private-api.mjs"));
+    writeAsset("_routes.json", '{"version":1,"include":["/api/private/*"],"exclude":[]}\n');
+    writeAsset("firebase-release.js", "export function subscribeToRelease() { return null; }\n");
+  } else {
+    for (const name of ["firebase-release.js", "firebase-private.js"]) {
+      const firebaseBundle = path.join(repoRoot, ".build", name);
+      if (fs.existsSync(firebaseBundle)) copyAsset(name, firebaseBundle);
+    }
   }
 
   const katexDist = path.dirname(require.resolve("katex"));

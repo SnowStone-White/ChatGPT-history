@@ -1,5 +1,9 @@
 /node_modules/
 /.build/
 /dist/
+/dist-cloudflare/
+/.wrangler/
+/.dev.vars*
+/wrangler.json
 /admin/.dev.vars*
 /admin/.wrangler/

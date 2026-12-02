@@ -1,8 +1,16 @@
+import { cloudflarePrivate, privatePrimaryUrl } from "./site-config.js";
+
+export { cloudflarePrivate };
+export const firebaseFallbackUrl = "https://snowstone-white.github.io/ChatGPT-history/private.html";
+export const loadPrivateAuth = () => cloudflarePrivate
+  ? import("./cloudflare-private.js?v=cloudflare-auth") : import("./firebase-private.js?v=owner-status");
+
 export const privateSessionKey = "night-notes:private-session";
 const entry = document.querySelector("[data-private-entry]");
 const ownerButton = document.querySelector("[data-owner-button]");
 const ownerStatus = document.querySelector("[data-owner-status]");
 const logout = document.querySelector("[data-owner-logout]") ?? document.getElementById("privateLogout");
+const fallbackLogin = entry?.querySelector("[data-private-fallback]");
 const labels = {
   "signed-out": "未登录",
   "checking": "校验中",
@@ -12,6 +20,12 @@ const labels = {
   "signing-out": "正在退出",
   "signout-failed": "退出失败",
 };
+
+if (ownerButton && privatePrimaryUrl) ownerButton.href = privatePrimaryUrl;
+if (fallbackLogin && (cloudflarePrivate || privatePrimaryUrl)) {
+  fallbackLogin.href = cloudflarePrivate ? firebaseFallbackUrl : "./private.html";
+  fallbackLogin.hidden = false;
+}
 
 let check = 0;
 let lastSession;
@@ -43,14 +57,17 @@ export function showOwnerStatus(state, canSignOut = false) {
   link.hidden = !allowed;
   if (allowed) link.href = "./private.html";
   else link.removeAttribute("href");
-  if (ownerButton) ownerButton.textContent = allowed ? "保密档案" : "站主登录";
+  if (ownerButton) {
+    ownerButton.textContent = allowed ? "保密档案" : "站主登录";
+    ownerButton.href = !allowed && privatePrimaryUrl ? privatePrimaryUrl : "./private.html";
+  }
 }
 
 async function updateEntry() {
   if (logout?.disabled) return;
   const request = ++check;
   lastSession = sessionHint();
-  if (!lastSession) {
+  if (!cloudflarePrivate && !lastSession) {
     showOwnerStatus("signed-out");
     return;
   }
@@ -59,7 +76,7 @@ async function updateEntry() {
   let auth;
   let signedIn = false;
   try {
-    auth = await import("./firebase-private.js?v=owner-status");
+    auth = await loadPrivateAuth();
     if (!auth.configured) {
       if (check === request) showOwnerStatus("unavailable");
       return;
@@ -73,8 +90,8 @@ async function updateEntry() {
       return;
     }
 
-    await auth.verifyOwnerAccess();
-    if (check === request && sessionHint() === lastSession) showOwnerStatus("signed-in", true);
+    if (!cloudflarePrivate) await auth.verifyOwnerAccess();
+    if (check === request && (cloudflarePrivate || sessionHint() === lastSession)) showOwnerStatus("signed-in", true);
   } catch (error) {
     if (check !== request) return;
     showOwnerStatus(auth && error instanceof auth.PrivateAccessDenied ? "denied" : "unavailable", signedIn);
@@ -82,9 +99,13 @@ async function updateEntry() {
 }
 
 if (entry) {
+  if (cloudflarePrivate) {
+    loadPrivateAuth().then(auth => auth.watchSession(updateEntry)).catch(() => showOwnerStatus("unavailable"));
+    window.setInterval(() => { if (!document.hidden) updateEntry(); }, 60_000);
+  }
   window.addEventListener("pageshow", event => {
     // A restored document can retain the Firebase client from the previous sign-in.
-    if (event.persisted && authLoaded && sessionHint() && sessionHint() !== lastSession) {
+    if (!cloudflarePrivate && event.persisted && authLoaded && sessionHint() && sessionHint() !== lastSession) {
       location.reload();
       return;
     }
@@ -100,7 +121,7 @@ if (entry) {
     check++;
     showOwnerStatus("signing-out", true);
     try {
-      const auth = await import("./firebase-private.js?v=owner-status");
+      const auth = await loadPrivateAuth();
       await auth.signOutOwner();
       rememberSession(false);
       showOwnerStatus("signed-out");

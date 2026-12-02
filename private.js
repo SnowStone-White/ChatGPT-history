@@ -1,5 +1,5 @@
 import { initializeTheme } from "./theme.js";
-import { rememberSession, showOwnerStatus } from "./private-entry.js?v=owner-status";
+import { cloudflarePrivate, firebaseFallbackUrl, loadPrivateAuth, rememberSession, showOwnerStatus } from "./private-entry.js?v=cloudflare-auth";
 
 initializeTheme();
 
@@ -14,6 +14,16 @@ const format = { markdown: "Markdown", html: "HTML", attachment: "附件" };
 const imageMime = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif" };
 const assetUrls = new Set();
 let generation = 0;
+
+if (cloudflarePrivate) {
+  const fallback = document.getElementById("privateFallback");
+  const url = new URL(firebaseFallbackUrl);
+  url.search = location.search;
+  url.hash = location.hash;
+  fallback.href = url.href;
+  fallback.hidden = false;
+  document.getElementById("ownerCredentialLabel").textContent = "Cloudflare 站主登录码";
+}
 
 if (header && typeof ResizeObserver === "function") {
   new ResizeObserver(() => {
@@ -85,7 +95,7 @@ async function showNote(markup, loadItem, request) {
 }
 
 async function start() {
-  const db = await import("./firebase-private.js?v=owner-status");
+  const db = await loadPrivateAuth();
   if (!db.configured) {
     showOwnerStatus("unavailable");
     status.textContent = "站主登录尚未配置。";
@@ -93,8 +103,20 @@ async function start() {
   }
 
   let canRecheck = false;
+  function showLogin() {
+    form.hidden = false;
+    title.textContent = "站主登录";
+    showOwnerStatus("signed-out");
+    status.textContent = "私人归档，仅供站主本人查阅。";
+  }
   function showAccessError(error) {
     const denied = error instanceof db.PrivateAccessDenied;
+    if (cloudflarePrivate && denied) {
+      rememberSession(false);
+      showLogin();
+      status.textContent = "登录已失效，请重新登录。";
+      return;
+    }
     showOwnerStatus(denied ? "denied" : "unavailable", true);
     status.textContent = denied
       ? "此账号没有保密笔记的访问权限。"
@@ -109,11 +131,14 @@ async function start() {
     form.hidden = Boolean(user);
     showOwnerStatus(user ? "checking" : "signed-out", Boolean(user));
     title.textContent = "站主登录";
-    status.textContent = user ? "正在检查访问权限…" : "私人归档，仅供站主本人查阅。";
-    if (!user) return;
+    if (!user) {
+      showLogin();
+      return;
+    }
+    status.textContent = "正在检查访问权限…";
     let current;
     try {
-      await db.verifyOwnerAccess();
+      if (!cloudflarePrivate) await db.verifyOwnerAccess();
       if (generation !== request) return;
       current = await db.readCurrent();
     } catch (error) {
@@ -154,12 +179,25 @@ async function start() {
         if (!content.childElementCount) status.textContent = "已验证身份。保密档案暂时为空。";
         content.hidden = !content.childElementCount;
       }
-    } catch {
-      if (generation === request) status.textContent = "保密内容暂时无法加载，请刷新后重试。";
+    } catch (error) {
+      if (generation !== request) return;
+      if (error instanceof db.PrivateAccessDenied) {
+        clearContent();
+        canRecheck = false;
+        showAccessError(error);
+      } else {
+        status.textContent = "保密内容暂时无法加载，请刷新后重试。";
+      }
     }
+  }, () => {
+    clearContent();
+    canRecheck = false;
+    form.hidden = false;
+    showOwnerStatus("unavailable");
+    status.textContent = "暂时无法检查登录状态，请重试或使用备用入口。";
   });
 
-  document.addEventListener("visibilitychange", async () => {
+  async function recheck() {
     if (document.hidden || !canRecheck || logout.disabled) return;
     canRecheck = false;
     const request = generation;
@@ -174,7 +212,9 @@ async function start() {
       clearContent();
       showAccessError(error);
     }
-  });
+  }
+  document.addEventListener("visibilitychange", recheck);
+  if (cloudflarePrivate) window.setInterval(recheck, 60_000);
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
@@ -183,11 +223,16 @@ async function start() {
     showOwnerStatus("checking");
     status.textContent = "正在验证身份…";
     try {
-      await db.signIn(form.elements.email.value.trim(), form.elements.password.value);
+      const password = form.elements.password.value;
+      await db.signIn(form.elements.email.value.trim(), cloudflarePrivate ? password.trim() : password);
       form.reset();
-    } catch {
-      showOwnerStatus("signed-out");
-      status.textContent = "登录失败，请核对邮箱和密码。";
+    } catch (error) {
+      const invalid = cloudflarePrivate ? error instanceof db.InvalidCredentials
+        : ["auth/invalid-credential", "auth/invalid-email", "auth/wrong-password", "auth/user-not-found"].includes(error?.code);
+      showOwnerStatus(invalid ? "signed-out" : "unavailable");
+      status.textContent = invalid
+        ? `登录失败，请核对邮箱和${cloudflarePrivate ? "站主登录码" : "密码"}。`
+        : cloudflarePrivate ? "登录服务暂时无法连接，请重试或使用备用入口。" : "暂时无法连接 Firebase 登录服务，请检查网络后重试。";
     } finally {
       button.disabled = false;
     }

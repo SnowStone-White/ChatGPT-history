@@ -63,7 +63,7 @@
   color: var(--muted);
   font-size: 14px;
 }
-.private-entry small { font-size: 12px; }
+.private-entry small, .private-entry-fallback { font-size: 12px; }
 .private-entry a { color: var(--accent-text); font-weight: 700; }
 .private-page [hidden], .private-entry [hidden] { display: none !important; }
 .private-panel {
@@ -93,6 +93,7 @@
 }
 #privateLogin { max-width: none; }
 #privateLogin .owner-button { min-height: 44px; font-size: 15px; }
+.private-fallback { display: inline-block; margin-block-start: 12px; color: var(--accent-text); }
 .private-panel li { margin-block: 7px; }
 .private-panel li a { color: var(--accent-text); overflow-wrap: anywhere; }
 .private-panel li small { margin-inline-start: 10px; color: var(--muted); }
