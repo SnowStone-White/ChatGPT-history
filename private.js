@@ -6,6 +6,7 @@ initializeTheme();
 const title = document.getElementById("privateTitle");
 const status = document.getElementById("privateStatus");
 const form = document.getElementById("privateLogin");
+const credential = document.getElementById("ownerCredential");
 const logout = document.getElementById("privateLogout");
 const header = document.querySelector(".private-header");
 const content = document.getElementById("privateContent");
@@ -14,6 +15,16 @@ const format = { markdown: "Markdown", html: "HTML", attachment: "附件" };
 const imageMime = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif" };
 const assetUrls = new Set();
 let generation = 0;
+
+if (cloudflarePrivate) {
+  document.getElementById("ownerCredentialLabel").textContent = "Cloudflare 站主登录码";
+  document.getElementById("ownerCredentialHint").hidden = false;
+  credential.name = "cloudflareCode";
+  credential.setAttribute("aria-describedby", "ownerCredentialHint");
+} else {
+  credential.name = "password";
+  credential.autocomplete = "current-password";
+}
 
 if (cloudflareAvailable) {
   const fallback = document.getElementById("privateFallback");
@@ -24,8 +35,7 @@ if (cloudflareAvailable) {
   url.hash = location.hash;
   fallback.href = url.href;
   fallback.hidden = false;
-  if (cloudflarePrivate) document.getElementById("ownerCredentialLabel").textContent = "Cloudflare 站主登录码";
-  else fallback.textContent = "返回 Cloudflare 登录";
+  if (!cloudflarePrivate) fallback.textContent = "返回 Cloudflare 登录";
 }
 
 function privateHref(type, id) {
@@ -235,21 +245,30 @@ async function start() {
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
+    const password = cloudflarePrivate ? credential.value.trim() : credential.value;
+    if (cloudflarePrivate && !/^[A-Za-z0-9_-]{43}$/u.test(password)) {
+      showOwnerStatus("signed-out");
+      status.textContent = "请粘贴完整的 43 位 Cloudflare 登录码。";
+      credential.focus();
+      credential.select();
+      return;
+    }
     const button = form.querySelector("button");
     button.disabled = true;
     showOwnerStatus("checking");
     status.textContent = "正在验证身份…";
     try {
-      const password = form.elements.password.value;
-      await db.signIn(form.elements.email.value.trim(), cloudflarePrivate ? password.trim() : password);
+      await db.signIn(form.elements.email.value.trim(), password);
       form.reset();
     } catch (error) {
       const invalid = cloudflarePrivate ? error instanceof db.InvalidCredentials
         : ["auth/invalid-credential", "auth/invalid-email", "auth/wrong-password", "auth/user-not-found"].includes(error?.code);
       showOwnerStatus(invalid ? "signed-out" : "unavailable");
-      status.textContent = invalid
-        ? `登录失败，请核对邮箱和${cloudflarePrivate ? "站主登录码" : "密码"}。`
-        : cloudflarePrivate ? "登录服务暂时无法连接，请重试或使用备用入口。" : "暂时无法连接 Firebase 登录服务，请检查网络后重试。";
+      const invalidMessage = cloudflarePrivate
+        ? "邮箱或登录码未通过校验，请重新复制 Cloudflare 登录码。" : "登录失败，请核对邮箱和密码。";
+      const unavailableMessage = cloudflarePrivate
+        ? "登录服务暂时无法连接，请重试或使用备用入口。" : "暂时无法连接 Firebase 登录服务，请检查网络后重试。";
+      status.textContent = invalid ? invalidMessage : unavailableMessage;
     } finally {
       button.disabled = false;
     }
