@@ -1,9 +1,11 @@
-import { cloudflarePrivate, privatePrimaryUrl } from "./site-config.js";
+import { cloudflarePrivate as cloudflareMirror, privateApiOrigin } from "./site-config.js?v=cloudflare-api";
 
-export { cloudflarePrivate };
-export const firebaseFallbackUrl = "https://snowstone-white.github.io/ChatGPT-history/private.html";
+export const cloudflareAvailable = cloudflareMirror || Boolean(privateApiOrigin);
+export const firebaseBackup = !cloudflareMirror && new URLSearchParams(location.search).get("auth") === "firebase";
+export const cloudflarePrivate = cloudflareAvailable && !firebaseBackup;
+export const firebaseFallbackUrl = "https://snowstone-white.github.io/ChatGPT-history/private.html?auth=firebase";
 export const loadPrivateAuth = () => cloudflarePrivate
-  ? import("./cloudflare-private.js?v=cloudflare-auth") : import("./firebase-private.js?v=owner-status");
+  ? import("./cloudflare-private.js?v=cloudflare-api") : import("./firebase-private.js?v=owner-status");
 
 export const privateSessionKey = "night-notes:private-session";
 const entry = document.querySelector("[data-private-entry]");
@@ -21,9 +23,8 @@ const labels = {
   "signout-failed": "退出失败",
 };
 
-if (ownerButton && privatePrimaryUrl) ownerButton.href = privatePrimaryUrl;
-if (fallbackLogin && (cloudflarePrivate || privatePrimaryUrl)) {
-  fallbackLogin.href = cloudflarePrivate ? firebaseFallbackUrl : "./private.html";
+if (fallbackLogin && cloudflareAvailable) {
+  fallbackLogin.href = firebaseFallbackUrl;
   fallbackLogin.hidden = false;
 }
 
@@ -36,6 +37,7 @@ function sessionHint() {
 }
 
 export function rememberSession(active) {
+  if (cloudflarePrivate) return;
   try {
     if (!active) sessionStorage.removeItem(privateSessionKey);
     else if (!sessionHint()) sessionStorage.setItem(privateSessionKey, crypto.randomUUID?.() ?? "1");
@@ -55,11 +57,12 @@ export function showOwnerStatus(state, canSignOut = false) {
   entry.querySelector("[data-private-locked]").hidden = allowed;
   entry.querySelector("[data-private-caption]").hidden = allowed;
   link.hidden = !allowed;
-  if (allowed) link.href = "./private.html";
+  const loginPage = firebaseBackup ? "./private.html?auth=firebase" : "./private.html";
+  if (allowed) link.href = loginPage;
   else link.removeAttribute("href");
   if (ownerButton) {
     ownerButton.textContent = allowed ? "保密档案" : "站主登录";
-    ownerButton.href = !allowed && privatePrimaryUrl ? privatePrimaryUrl : "./private.html";
+    ownerButton.href = loginPage;
   }
 }
 

@@ -1,6 +1,8 @@
 const prefix = "/api/private/";
+const website = new URL("https://snowstone-white.github.io/ChatGPT-history/");
 const cookieName = "__Host-night-notes";
 const sessionSeconds = 8 * 60 * 60;
+const browserSessionSeconds = 60 * 60;
 const maxFileBytes = 10 * 1024 * 1024;
 const idPattern = /^[a-f0-9]{64}$/u;
 const secretPattern = /^[A-Za-z0-9_-]{43}$/u;
@@ -10,6 +12,7 @@ const encoder = new TextEncoder();
 const privateHeaders = {
   "Cache-Control": "private, no-store",
   "Content-Type": "application/json; charset=utf-8",
+  Vary: "Origin",
   "X-Content-Type-Options": "nosniff",
 };
 
@@ -38,10 +41,19 @@ function cookie(value, seconds) {
   return `${cookieName}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${seconds}`;
 }
 
-function sessionToken(request) {
+function bearerToken(request) {
+  return request.headers.get("Authorization")?.match(/^Bearer ([A-Za-z0-9_-]{43})$/u)?.[1] ?? null;
+}
+
+function sessionToken(request, external) {
+  if (external) return bearerToken(request);
   const parts = (request.headers.get("Cookie") ?? "").split(";");
   const value = parts.map(part => part.trim()).find(part => part.startsWith(cookieName + "="))?.slice(cookieName.length + 1);
   return secretPattern.test(value ?? "") ? value : null;
+}
+
+function sessionHash(token, external) {
+  return sha256(external ? `browser:${token}` : token);
 }
 
 function secondsNow() {
@@ -49,11 +61,11 @@ function secondsNow() {
 }
 
 // Queries to this binding go to the primary D1 database so logout invalidates the token immediately.
-async function signedIn(request, database) {
-  const token = sessionToken(request);
+async function signedIn(request, database, external) {
+  const token = sessionToken(request, external);
   if (!token) return false;
   return Boolean(await database.prepare("SELECT 1 FROM owner_sessions WHERE token_hash = ? AND expires_at > ?")
-    .bind(await sha256(token), secondsNow()).first());
+    .bind(await sessionHash(token, external), secondsNow()).first());
 }
 
 async function credentials(request) {
@@ -62,13 +74,13 @@ async function credentials(request) {
   try { return await request.json(); } catch { return null; }
 }
 
-async function ownerAction(request, env, url, action) {
-  if (request.method !== "POST" || request.headers.get("Origin") !== url.origin) return fail("forbidden", 403);
+async function ownerAction(request, env, url, action, external) {
+  if (request.method !== "POST" || (!external && request.headers.get("Origin") !== url.origin)) return fail("forbidden", 403);
   const database = env.PRIVATE_DB;
-  const token = sessionToken(request);
+  const token = sessionToken(request, external);
   if (action === "logout") {
-    if (token) await database.prepare("DELETE FROM owner_sessions WHERE token_hash = ?").bind(await sha256(token)).run();
-    return json({ signedIn: false }, 200, { "Set-Cookie": cookie("", 0) });
+    if (token) await database.prepare("DELETE FROM owner_sessions WHERE token_hash = ?").bind(await sessionHash(token, external)).run();
+    return json({ signedIn: false }, 200, external ? {} : { "Set-Cookie": cookie("", 0) });
   }
 
   const data = await credentials(request);
@@ -82,10 +94,11 @@ async function ownerAction(request, env, url, action) {
     .replace(/\+/gu, "-").replace(/\//gu, "_").replace(/=+$/u, "");
   const now = secondsNow();
   const changes = [database.prepare("DELETE FROM owner_sessions WHERE expires_at <= ?").bind(now)];
-  if (token) changes.push(database.prepare("DELETE FROM owner_sessions WHERE token_hash = ?").bind(await sha256(token)));
+  if (token) changes.push(database.prepare("DELETE FROM owner_sessions WHERE token_hash = ?").bind(await sessionHash(token, external)));
   changes.push(database.prepare("INSERT INTO owner_sessions (token_hash, expires_at) VALUES (?, ?)")
-    .bind(await sha256(newToken), now + sessionSeconds));
+    .bind(await sessionHash(newToken, external), now + (external ? browserSessionSeconds : sessionSeconds)));
   await database.batch(changes);
+  if (external) return json({ signedIn: true, token: newToken });
   return json({ signedIn: true }, 200, { "Set-Cookie": cookie(newToken, sessionSeconds) });
 }
 
@@ -98,7 +111,7 @@ function isActive(release, id) {
 }
 
 async function publish(request, env, url, path) {
-  const token = request.headers.get("Authorization")?.match(/^Bearer ([A-Za-z0-9_-]{43})$/u)?.[1];
+  const token = bearerToken(request);
   if (!await matchesSecret(token, env.PRIVATE_PUBLISH_DIGEST)) return fail("unauthorized", 401);
   const database = env.PRIVATE_DB;
   const notes = env.PRIVATE_NOTES;
@@ -146,8 +159,8 @@ async function publish(request, env, url, path) {
   return fail("method", 405);
 }
 
-async function readPrivate(request, env, path) {
-  const activeSession = await signedIn(request, env.PRIVATE_DB);
+async function readPrivate(request, env, path, external) {
+  const activeSession = await signedIn(request, env.PRIVATE_DB, external);
   if (path === "session") return json({ signedIn: activeSession });
   if (!activeSession) return fail("unauthorized", 401);
   const release = await activeRelease(env.PRIVATE_DB);
@@ -169,20 +182,65 @@ async function readPrivate(request, env, path) {
   return body ? new Response(body, { headers: privateHeaders }) : json(null);
 }
 
+function preflight(request, path) {
+  const method = path === "login" || path === "logout" ? "POST" : "GET";
+  const isPrivateRoute = ["login", "logout", "session", "current"].includes(path) || resourcePattern.test(path);
+  const requested = (request.headers.get("Access-Control-Request-Headers") ?? "")
+    .split(",").map(header => header.trim().toLowerCase()).filter(Boolean);
+  if (!isPrivateRoute || request.headers.get("Access-Control-Request-Method") !== method
+      || requested.some(header => header !== "authorization" && header !== "content-type")) {
+    return fail("forbidden", 403);
+  }
+  return new Response(null, { status: 204, headers: {
+    "Access-Control-Allow-Methods": method,
+    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Max-Age": "600",
+    Vary: "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+  } });
+}
+
+function legacyPage(url) {
+  let path = url.pathname.slice(1);
+  if (path === "private" || path === "archive" || /^read\/.+\.m(?:d|arkdown)$/iu.test(path)
+      || (/^(?:notes|view)\//u.test(path) && /\/[^/.]+$/u.test(path))) path += ".html";
+  if (path === "index.html") path = "";
+  const target = new URL(website);
+  target.pathname += path;
+  target.search = url.search;
+  return new Response(null, { status: 302, headers: { Location: target.href, "Cache-Control": "no-store" } });
+}
+
+async function handlePrivate(request, env, url, path, external) {
+  if (request.method === "OPTIONS") return external ? preflight(request, path) : fail("forbidden", 403);
+  if (!env.PRIVATE_DB || !env.PRIVATE_NOTES || !env.PRIVATE_OWNER_EMAIL
+      || !idPattern.test(env.PRIVATE_OWNER_DIGEST ?? "")) return fail("unavailable", 503);
+  if (path.startsWith("publish/")) {
+    if (request.headers.has("Origin")) return fail("forbidden", 403);
+    return publish(request, env, url, path.slice("publish/".length));
+  }
+  if (path === "login" || path === "logout") return ownerAction(request, env, url, path, external);
+  if (request.method !== "GET") return fail("method", 405);
+  return readPrivate(request, env, path, external);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (!url.pathname.startsWith(prefix)) return env.ASSETS.fetch(request);
+    if (!url.pathname.startsWith(prefix)) return env.PRIVATE_API_ONLY === "1" ? legacyPage(url) : env.ASSETS.fetch(request);
     const path = url.pathname.slice(prefix.length);
+    const origin = request.headers.get("Origin");
+    const webOrigin = env.NOTES_WEB_ORIGIN ?? website.origin;
+    const external = origin === webOrigin && origin !== url.origin && !path.startsWith("publish/");
+    if (origin && origin !== url.origin && !external) return fail("forbidden", 403);
+    let response;
     try {
-      if (!env.PRIVATE_DB || !env.PRIVATE_NOTES || !env.PRIVATE_OWNER_EMAIL
-          || !idPattern.test(env.PRIVATE_OWNER_DIGEST ?? "")) return fail("unavailable", 503);
-      if (path.startsWith("publish/")) return await publish(request, env, url, path.slice("publish/".length));
-      if (path === "login" || path === "logout") return await ownerAction(request, env, url, path);
-      if (request.method !== "GET") return fail("method", 405);
-      return await readPrivate(request, env, path);
+      response = await handlePrivate(request, env, url, path, external);
     } catch {
-      return fail("unavailable", 503);
+      response = fail("unavailable", 503);
     }
+    if (external && !(request.method === "OPTIONS" && response.status !== 204)) {
+      response.headers.set("Access-Control-Allow-Origin", webOrigin);
+    }
+    return response;
   },
 };

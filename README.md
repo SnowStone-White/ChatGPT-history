@@ -35,14 +35,14 @@ Firebase 推送配置尚未完成时，站点通过 Pages 版本检查同步。�
 
 首页和档案右上角的「站主登录」会打开登录页。通过身份校验后，页头显示登录状态和「退出登录」。保密文件和附件保存在独立私有仓库的 `notes/分类名/`。私库工作流分别向 Cloudflare 和 Firebase 发布。
 
-### Cloudflare Pages 主入口
+### Cloudflare 权限校验
 
-Cloudflare 站点使用自动分配的 `pages.dev` 地址。站主凭邮箱和独立的随机登录码登录。Pages Functions 校验每次私密读取，D1 管理可撤销的会话，KV 保存渲染后的笔记和原文件。GitHub Pages 提供 Firebase 备用登录。
+页面由 GitHub Pages 提供。站主在原站凭邮箱和独立的随机登录码登录。Cloudflare Pages Functions 仅允许配置的网站来源发起浏览器请求，每次读取都校验站主会话。D1 保存可撤销的会话，KV 保存渲染后的笔记和原文件。浏览器会话保存于当前标签页，有效期一小时。[Firebase 备用登录](https://snowstone-white.github.io/ChatGPT-history/private.html?auth=firebase)
 
 1. 在 Cloudflare 建立 Pages 项目、名称为 `<项目名>-auth` 的 D1 数据库和用于保密笔记的 KV 命名空间。运行 `node tools/cloudflare-config.mjs` 生成仓库根目录的 Wrangler 配置，并用 `wrangler d1 execute PRIVATE_DB --remote --file cloudflare/schema.sql` 初始化 D1。
 2. 通过 Pages Secrets 设置 `PRIVATE_OWNER_EMAIL`、`PRIVATE_OWNER_DIGEST` 和 `PRIVATE_PUBLISH_DIGEST`。站主登录码和私库发布密钥分别用 `randomBytes(32).toString("base64url")` 生成。两个摘要是相应密钥原文的 SHA-256 十六进制值。站主保管登录码，私库的 Actions Secret 保管发布密钥。
-3. 构建时设置 `NOTES_CLOUDFLARE_BUILD=1`，运行 `node tools/build-site.mjs`，用 Wrangler 发布 `dist-cloudflare`。公开仓库配置下表的变量和部署密钥后，主分支提交会触发自动部署。
-4. 在私有仓库设置 `CLOUDFLARE_PRIVATE_URL` 和 `CLOUDFLARE_PRIVATE_PUBLISH_KEY`，运行私库发布。用实际 `pages.dev` 地址测试登录、读取、下载及退出。确认入口可用后，再在公开仓库设置 `NOTES_CLOUDFLARE_URL` 并部署 GitHub Pages。
+3. 构建时设置 `NOTES_CLOUDFLARE_BUILD=api`，运行 `node tools/build-site.mjs`，用 Wrangler 发布 `dist-cloudflare`。旧 Cloudflare 页面地址会转至原 GitHub Pages。公开仓库配置下表的变量和部署密钥后，主分支提交会触发 API 的自动部署。
+4. 在私有仓库设置 `CLOUDFLARE_PRIVATE_URL` 和 `CLOUDFLARE_PRIVATE_PUBLISH_KEY` 并运行私库发布。在公开仓库设置 `NOTES_CLOUDFLARE_API_URL` 后发布 GitHub Pages，从原站验证登录、读取、下载及退出。
 
 | 类型 | 名称 | 值 |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ Cloudflare 站点使用自动分配的 `pages.dev` 地址。站主凭邮箱和�
 | Variable | `CLOUDFLARE_PAGES_PROJECT` | Pages 项目名 |
 | Variable | `CLOUDFLARE_PRIVATE_D1_ID` | D1 数据库 ID |
 | Variable | `CLOUDFLARE_PRIVATE_KV_ID` | KV 命名空间 ID |
-| Variable | `NOTES_CLOUDFLARE_URL` | 已验证可用的 `https://<项目>.pages.dev` 根地址 |
+| Variable | `NOTES_CLOUDFLARE_API_URL` | 已验证可用的 `https://<项目>.pages.dev` API 根地址 |
 | Secret | `CLOUDFLARE_PAGES_DEPLOY_TOKEN` | 有该 Cloudflare 账号 Pages 编辑权限的 API Token |
 
 ### Firebase 备用入口

@@ -1,5 +1,5 @@
 import { initializeTheme } from "./theme.js";
-import { cloudflarePrivate, firebaseFallbackUrl, loadPrivateAuth, rememberSession, showOwnerStatus } from "./private-entry.js?v=cloudflare-auth";
+import { cloudflareAvailable, cloudflarePrivate, firebaseBackup, firebaseFallbackUrl, loadPrivateAuth, rememberSession, showOwnerStatus } from "./private-entry.js?v=cloudflare-api";
 
 initializeTheme();
 
@@ -15,14 +15,24 @@ const imageMime = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif
 const assetUrls = new Set();
 let generation = 0;
 
-if (cloudflarePrivate) {
+if (cloudflareAvailable) {
   const fallback = document.getElementById("privateFallback");
   const url = new URL(firebaseFallbackUrl);
   url.search = location.search;
+  if (cloudflarePrivate) url.searchParams.set("auth", "firebase");
+  else url.searchParams.delete("auth");
   url.hash = location.hash;
   fallback.href = url.href;
   fallback.hidden = false;
-  document.getElementById("ownerCredentialLabel").textContent = "Cloudflare 站主登录码";
+  if (cloudflarePrivate) document.getElementById("ownerCredentialLabel").textContent = "Cloudflare 站主登录码";
+  else fallback.textContent = "返回 Cloudflare 登录";
+}
+
+function privateHref(type, id) {
+  const query = new URLSearchParams();
+  if (type) query.set(type, id);
+  if (firebaseBackup) query.set("auth", "firebase");
+  return "./private.html" + (query.size ? "?" + query : "");
 }
 
 if (header && typeof ResizeObserver === "function") {
@@ -57,7 +67,7 @@ function showIndex(index) {
     }
     const row = node("li", "", groups.get(folder));
     const link = node("a", entry.title, row);
-    link.href = "./private.html?" + (entry.type === "attachment" ? "file=" : "note=") + encodeURIComponent(entry.id);
+    link.href = privateHref(entry.type === "attachment" ? "file" : "note", entry.id);
     node("small", format[entry.type], row);
   }
 }
@@ -73,6 +83,13 @@ async function showNote(markup, loadItem, request) {
   content.className = "";
   const template = document.createElement("template");
   template.innerHTML = markup;
+  if (firebaseBackup) {
+    for (const anchor of template.content.querySelectorAll('a[href="./private.html"], a[href^="./private.html?"]')) {
+      const target = new URL(anchor.getAttribute("href"), location.href);
+      target.searchParams.set("auth", "firebase");
+      anchor.href = target.href;
+    }
+  }
   const images = Array.from(template.content.querySelectorAll('img[src^="about:blank#private-image-"]'));
   await Promise.all(images.map(async image => {
     const id = image.getAttribute("src").slice("about:blank#private-image-".length);
@@ -85,7 +102,7 @@ async function showNote(markup, loadItem, request) {
   content.append(template.content);
   const link = node("a", "下载原文件", content.querySelector(".note-metadata"));
   link.className = "note-source";
-  link.href = "./private.html?file=" + encodeURIComponent(params.get("note"));
+  link.href = privateHref("file", params.get("note"));
   const chapter = location.hash;
   content.hidden = false;
   if (chapter) {
@@ -245,7 +262,7 @@ async function start() {
     showOwnerStatus("signing-out", true);
     try {
       await db.signOutOwner();
-      location.replace("./private.html");
+      location.replace(privateHref());
     } catch {
       rememberSession(true);
       showOwnerStatus("signout-failed", true);

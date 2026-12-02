@@ -16,6 +16,7 @@ const config = {
   name,
   compatibility_date: "2025-12-01",
   pages_build_output_dir: "dist-cloudflare",
+  vars: { PRIVATE_API_ONLY: process.env.NOTES_CLOUDFLARE_BUILD === "1" ? "0" : "1" },
   d1_databases: [{ binding: "PRIVATE_DB", database_name: `${name}-auth`, database_id: databaseId }],
   kv_namespaces: [{ binding: "PRIVATE_NOTES", id: namespaceId }],
 };

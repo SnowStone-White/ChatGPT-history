@@ -40,7 +40,8 @@ function setup(t) {
         body = JSON.stringify(body);
         headers = { "Content-Type": "application/json", "Content-Length": String(Buffer.byteLength(body)), ...headers };
       }
-      return worker.fetch(new Request(url, { method, headers: { Origin: hostname, ...headers }, body }), env);
+      const origin = path.startsWith("publish/") ? {} : { Origin: hostname };
+      return worker.fetch(new Request(url, { method, headers: { ...origin, ...headers }, body }), env);
     },
   };
 }
@@ -67,6 +68,64 @@ test("the owner must authenticate for every protected route, including after log
   assert.equal((await request("current", "GET", undefined, session)).headers.get("Cache-Control"), "private, no-store");
   assert.equal((await request("logout", "POST", {}, session)).status, 200);
   for (const path of paths) assert.equal((await request(path, "GET", undefined, session)).status, 401);
+});
+
+test("GitHub Pages uses a dedicated revocable bearer session, with CORS restricted to its origin", async t => {
+  const { request, owner, publisher } = setup(t);
+  const web = "https://snowstone-white.github.io";
+  const headers = { Origin: web };
+  const check = { "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "authorization, content-type" };
+  const preflight = await request("login", "OPTIONS", undefined, { ...headers, ...check });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), web);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Credentials"), null);
+  assert.match(preflight.headers.get("Vary"), /Access-Control-Request-Headers/u);
+  for (const origin of ["null", "https://snowstone-white.github.io.example.com"]) {
+    const rejected = await request("login", "OPTIONS", undefined, { ...check, Origin: origin });
+    assert.equal(rejected.status, 403);
+    assert.equal(rejected.headers.get("Access-Control-Allow-Origin"), null);
+  }
+  const garbage = await request("login", "OPTIONS", undefined, { ...headers, ...check, "Access-Control-Request-Headers": "x-forwarded-for" });
+  assert.equal(garbage.status, 403);
+  assert.equal(garbage.headers.get("Access-Control-Allow-Origin"), null);
+  assert.equal((await request("publish/current", "GET", undefined, { ...headers, Authorization: `Bearer ${publisher}` })).status, 403);
+
+  const login = { email: "owner@example.com", password: owner };
+  assert.equal((await request("login", "POST", login, { Origin: "https://evil.example.com" })).status, 403);
+  const response = await request("login", "POST", login, headers);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), web);
+  assert.equal(response.headers.get("Set-Cookie"), null);
+  assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+  const { token } = await response.json();
+  assert.match(token, /^[A-Za-z0-9_-]{43}$/u);
+  const authenticated = { ...headers, Authorization: `Bearer ${token}` };
+  assert.equal((await request("current", "GET", undefined, authenticated)).status, 200);
+  assert.equal((await request("current", "GET", undefined, { Authorization: `Bearer ${token}` })).status, 401);
+  assert.equal((await request("current", "GET", undefined, { Cookie: `__Host-night-notes=${token}` })).status, 401);
+  const cookieLogin = await request("login", "POST", login);
+  const cookieToken = cookieLogin.headers.get("Set-Cookie").split(";", 1)[0].split("=")[1];
+  assert.equal((await request("current", "GET", undefined, { ...headers, Authorization: `Bearer ${cookieToken}` })).status, 401);
+  const revoked = await request("logout", "POST", {}, authenticated);
+  assert.equal(revoked.status, 200);
+  const expired = await request("current", "GET", undefined, authenticated);
+  assert.equal(expired.status, 401);
+  assert.equal(expired.headers.get("Access-Control-Allow-Origin"), web);
+});
+
+test("the Cloudflare site addresses lead to the canonical GitHub Pages website in API-only mode", async t => {
+  const { request, env } = setup(t);
+  env.PRIVATE_API_ONLY = "1";
+  for (const [oldPath, expectedPath] of [
+    ["/", ""], ["/private?note=sample", "private.html?note=sample"],
+    ["/private.html?file=sample", "private.html?file=sample"],
+    ["/read/example.md", "read/example.md.html"], ["/notes/category/example", "notes/category/example.html"],
+  ]) {
+    const response = await request(oldPath);
+    assert.equal(response.status, 302);
+    assert.equal(response.headers.get("Location"), "https://snowstone-white.github.io/ChatGPT-history/" + expectedPath);
+  }
+  assert.equal((await request("current")).status, 401);
 });
 
 test("publication stages private assets, switches releases atomically and retains one prior version", async t => {

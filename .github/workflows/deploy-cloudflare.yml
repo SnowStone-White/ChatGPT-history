@@ -27,11 +27,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node --test cloudflare/private-api.test.mjs
-      - name: Build Cloudflare edition
+      - name: Build Cloudflare private API
         run: node tools/build-site.mjs
         env:
-          NOTES_CLOUDFLARE_BUILD: '1'
-          NOTES_ADMIN_URL: ${{ vars.NOTES_ADMIN_URL }}
+          NOTES_CLOUDFLARE_BUILD: api
       - name: Configure Pages bindings
         run: node tools/cloudflare-config.mjs
         env:

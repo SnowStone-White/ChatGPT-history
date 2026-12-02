@@ -9,7 +9,8 @@ import { renderNote } from "./render-note.mjs";
 
 const repoRoot = fs.realpathSync(process.cwd());
 const cloudflarePrivate = process.env.NOTES_CLOUDFLARE_BUILD === "1";
-const outDir = path.join(repoRoot, cloudflarePrivate ? "dist-cloudflare" : "dist");
+const cloudflareApiOnly = process.env.NOTES_CLOUDFLARE_BUILD === "api";
+const outDir = path.join(repoRoot, cloudflarePrivate || cloudflareApiOnly ? "dist-cloudflare" : "dist");
 const require = createRequire(import.meta.url);
 const legacyNotes = "FGTCTLC论文笔记";
 const markdownPattern = /\.(?:md|markdown)$/i;
@@ -113,7 +114,25 @@ function copyAsset(relPath, source) {
 }
 
 function copyFrontend() {
-  for (const relPath of frontendFiles) copyAsset(relPath, path.join(repoRoot, relPath));
+  const apiSetting = process.env.NOTES_CLOUDFLARE_API_URL?.trim();
+  let privateApiOrigin = "";
+  if (apiSetting && !cloudflarePrivate) {
+    const url = new URL(apiSetting);
+    if (url.protocol !== "https:" || url.username || url.password || url.port
+        || url.pathname !== "/" || url.search || url.hash || !url.hostname.endsWith(".pages.dev")) {
+      throw new Error("NOTES_CLOUDFLARE_API_URL must be the HTTPS root of the Cloudflare Pages API.");
+    }
+    privateApiOrigin = url.origin;
+  }
+  for (const relPath of frontendFiles) {
+    const source = path.join(repoRoot, relPath);
+    if (relPath === "private.html" && privateApiOrigin) {
+      const loginPage = fs.readFileSync(source, "utf8");
+      writeAsset(relPath, loginPage.replace(/connect-src ([^;]+);/u, `connect-src $1 ${privateApiOrigin};`));
+    } else {
+      copyAsset(relPath, source);
+    }
+  }
 
   const adminOrigin = process.env.NOTES_ADMIN_URL?.trim();
   let adminUrl = "";
@@ -125,19 +144,10 @@ function copyFrontend() {
     }
     adminUrl = url.href;
   }
-  const cloudflareOrigin = process.env.NOTES_CLOUDFLARE_URL?.trim();
-  let privatePrimaryUrl = "";
-  if (cloudflareOrigin && !cloudflarePrivate) {
-    const url = new URL(cloudflareOrigin);
-    if (url.protocol !== "https:" || url.username || url.password || url.port
-        || url.pathname !== "/" || url.search || url.hash || !url.hostname.endsWith(".pages.dev")) {
-      throw new Error("NOTES_CLOUDFLARE_URL must be the HTTPS root of the Cloudflare Pages site.");
-    }
-    privatePrimaryUrl = new URL("private.html", url).href;
-  }
   writeAsset("site-config.js", `export const adminUrl = ${JSON.stringify(adminUrl)};\n`
     + `export const cloudflarePrivate = ${cloudflarePrivate};\n`
-    + `export const privatePrimaryUrl = ${JSON.stringify(privatePrimaryUrl)};\n`);
+    + `export const privateApiOrigin = ${JSON.stringify(privateApiOrigin)};\n`
+    + 'export const privatePrimaryUrl = "";\n');
 
   const adminSource = path.join(repoRoot, "admin", "public");
   const adminPage = fs.readFileSync(path.join(adminSource, "index.html"), "utf8");
@@ -192,6 +202,15 @@ function writeJson(relPath, value) {
 }
 
 async function build() {
+  if (cloudflareApiOnly) {
+    prepareOutput();
+    copyAsset("_worker.js", path.join(repoRoot, "cloudflare", "private-api.mjs"));
+    writeAsset("_routes.json", '{"version":1,"include":["/*"],"exclude":[]}\n');
+    writeAsset("index.html", '<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
+      + '<title>夜读笔记</title><a href="https://snowstone-white.github.io/ChatGPT-history/">打开夜读笔记</a></html>');
+    console.log("Built the Cloudflare private API.");
+    return;
+  }
   const sourceCommit = git(["rev-parse", "HEAD"]).trim();
   const releaseOrder = Number(process.env.GITHUB_RUN_NUMBER || 0) * 1_000_000 + Number(process.env.GITHUB_RUN_ATTEMPT || 0);
   const generatedAt = releaseOrder
