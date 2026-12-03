@@ -3,6 +3,8 @@ import { cloudflarePrivate, privateApiOrigin } from "./site-config.js?v=cloudfla
 export const configured = true;
 export class PrivateAccessDenied extends Error {}
 export class InvalidCredentials extends Error {}
+export class TooManyAttempts extends Error {}
+export class InvalidPassword extends Error {}
 
 const sessionChanges = new EventTarget();
 const apiOrigin = cloudflarePrivate ? "" : privateApiOrigin;
@@ -46,8 +48,11 @@ async function request(path, body, token = apiOrigin ? savedToken() : null) {
     options.body = JSON.stringify(body);
   }
   const response = await fetch(apiOrigin + "/api/private/" + path, options);
+  if (response.status === 429) throw new TooManyAttempts();
+  if (path === "password" && response.status === 400) throw new InvalidPassword();
   if (response.status === 401 || response.status === 403) {
-    if (path === "login" && response.status === 401) throw new InvalidCredentials();
+    if (response.status === 401 && (path === "login"
+      || (path === "password" && (await response.json()).error === "invalid-credentials"))) throw new InvalidCredentials();
     if (response.status === 401) forgetToken(token);
     throw new PrivateAccessDenied();
   }
@@ -95,6 +100,13 @@ export async function signIn(email, password) {
 export async function signOutOwner() {
   const token = apiOrigin ? savedToken() : null;
   await request("logout", {}, token);
+  if (apiOrigin) forgetToken(token);
+  else sendSessionChange();
+}
+
+export async function changeOwnerPassword(password, newPassword) {
+  const token = apiOrigin ? savedToken() : null;
+  await request("password", { password, newPassword }, token);
   if (apiOrigin) forgetToken(token);
   else sendSessionChange();
 }

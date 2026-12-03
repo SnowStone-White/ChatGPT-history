@@ -11,8 +11,8 @@
   <link rel="stylesheet" href="./effects.css?v=reading-polish">
   <link rel="stylesheet" href="./assets/katex/katex.min.css">
   <link rel="stylesheet" href="./article.css?v=chapter-history">
-  <link rel="stylesheet" href="./private.css?v=cloudflare-auth">
-  <script type="module" src="./private.js?v=cloudflare-code"></script>
+  <link rel="stylesheet" href="./private.css?v=owner-password">
+  <script type="module" src="./private.js?v=owner-password"></script>
   <script type="module" src="./effects.js?v=reading-polish"></script>
 </head>
 <body class="article-page private-page">
@@ -44,10 +44,21 @@
       <noscript><p>启用 JavaScript 后可在此验证身份。</p></noscript>
       <form id="privateLogin" hidden>
         <label>邮箱 <input name="email" type="email" autocomplete="username" required></label>
-        <label><span id="ownerCredentialLabel">密码</span> <input id="ownerCredential" name="ownerCredential" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
-        <small id="ownerCredentialHint" hidden>请粘贴单独保存的 43 位 Cloudflare 登录码。</small>
+        <label><span id="ownerCredentialLabel">密码</span> <input id="ownerCredential" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required></label>
+        <small id="ownerCredentialHint" hidden>首次设置密码时，请先用原来的 43 位登录码登录。</small>
         <button class="owner-button" type="submit">登录</button>
       </form>
+      <details id="ownerPasswordSettings" hidden>
+        <summary>修改 Cloudflare 登录密码</summary>
+        <form id="ownerPasswordForm">
+          <label>当前密码或原登录码 <input name="currentPassword" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required></label>
+          <label>新密码 <input name="newPassword" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" aria-describedby="ownerPasswordHint" required></label>
+          <label>确认新密码 <input name="confirmation" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" required></label>
+          <small id="ownerPasswordHint">请使用 15–128 个字符。保存后，所有设备需用新密码重新登录。</small>
+          <button class="owner-button" type="submit">保存新密码</button>
+          <p id="ownerPasswordStatus" role="status"></p>
+        </form>
+      </details>
       <a class="private-fallback" id="privateFallback" hidden>Firebase 备用登录</a>
     </section>
     <section id="privateContent" aria-label="保密笔记" hidden></section>

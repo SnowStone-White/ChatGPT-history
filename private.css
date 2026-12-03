@@ -92,7 +92,11 @@
   margin: clamp(24px, 7vh, 72px) auto 14px;
 }
 #privateLogin { max-width: none; }
-#privateLogin .owner-button { min-height: 44px; font-size: 15px; }
+#privateLogin .owner-button, #ownerPasswordForm .owner-button { min-height: 44px; font-size: 15px; }
+#ownerPasswordSettings summary { color: var(--accent-text); cursor: pointer; }
+#ownerPasswordForm { margin-top: 14px; }
+#ownerPasswordStatus { margin: 0; }
+#ownerPasswordStatus:empty { display: none; }
 .private-fallback { display: inline-block; margin-block-start: 12px; color: var(--accent-text); }
 .private-panel li { margin-block: 7px; }
 .private-panel li a { color: var(--accent-text); overflow-wrap: anywhere; }

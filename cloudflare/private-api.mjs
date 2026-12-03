@@ -3,6 +3,11 @@ const website = new URL("https://snowstone-white.github.io/ChatGPT-history/");
 const cookieName = "__Host-night-notes";
 const sessionSeconds = 8 * 60 * 60;
 const browserSessionSeconds = 60 * 60;
+const attemptWindowSeconds = 10 * 60;
+const attemptsPerAddress = 8;
+// Verification and rotation must both fit the Pages Free CPU budget.
+const passwordIterations = 15_000;
+const ownerActions = ["login", "logout", "password"];
 const maxFileBytes = 10 * 1024 * 1024;
 const idPattern = /^[a-f0-9]{64}$/u;
 const secretPattern = /^[A-Za-z0-9_-]{43}$/u;
@@ -24,17 +29,62 @@ function fail(error, status) {
   return json({ error }, status);
 }
 
-async function sha256(value) {
-  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
+function hex(bytes) {
   return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function sha256(value) {
+  return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value))));
+}
+
+function sameDigest(actual, expected) {
+  let difference = 0;
+  for (let i = 0; i < actual.length; i++) difference |= actual.charCodeAt(i) ^ expected.charCodeAt(i);
+  return difference === 0;
 }
 
 async function matchesSecret(value, expected) {
   if (!secretPattern.test(value ?? "") || !idPattern.test(expected ?? "")) return false;
-  const digest = await sha256(value);
-  let difference = 0;
-  for (let i = 0; i < digest.length; i++) difference |= digest.charCodeAt(i) ^ expected.charCodeAt(i);
-  return difference === 0;
+  return sameDigest(await sha256(value), expected);
+}
+
+function ownerPassword(value) {
+  if (typeof value !== "string" || value.length > 256) return null;
+  const normalized = value.normalize("NFC");
+  const length = [...normalized].length;
+  return length >= 15 && length <= 128 && normalized.trim() && !/[\r\n]/u.test(normalized) ? normalized : null;
+}
+
+async function passwordDigest(password, salt, pepper) {
+  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const derived = await crypto.subtle.deriveBits({
+    name: "PBKDF2", salt: encoder.encode(salt), hash: "SHA-256", iterations: passwordIterations,
+  }, key, 256);
+  const signingKey = await crypto.subtle.importKey("raw", encoder.encode(pepper), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex(new Uint8Array(await crypto.subtle.sign("HMAC", signingKey, derived)));
+}
+
+async function matchesOwner(password, verifier, env) {
+  if (verifier === null) return matchesSecret(password.trim(), env.PRIVATE_OWNER_DIGEST);
+  const stored = /^v1:([a-f0-9]{32}):([a-f0-9]{64})$/u.exec(verifier);
+  const candidate = ownerPassword(password);
+  if (!stored || !candidate || !idPattern.test(env.PRIVATE_OWNER_PASSWORD_PEPPER ?? "")) return false;
+  return sameDigest(await passwordDigest(candidate, stored[1], env.PRIVATE_OWNER_PASSWORD_PEPPER), stored[2]);
+}
+
+async function reserveAttempt(request, env) {
+  const now = secondsNow();
+  const end = (Math.floor(now / attemptWindowSeconds) + 1) * attemptWindowSeconds;
+  const address = request.headers.get("CF-Connecting-IP") ?? "unknown";
+  const bucket = await sha256(`address:${env.PRIVATE_OWNER_DIGEST}:${address}`);
+  const database = env.PRIVATE_DB;
+  const [, attempt] = await database.batch([
+    database.prepare("DELETE FROM owner_login_attempts WHERE window_end <= ?").bind(now),
+    database.prepare(`INSERT INTO owner_login_attempts (bucket, window_end, attempts) VALUES (?, ?, 1)
+      ON CONFLICT(bucket) DO UPDATE SET attempts = owner_login_attempts.attempts + 1
+      WHERE owner_login_attempts.attempts < ?`).bind(bucket, end, attemptsPerAddress),
+  ]);
+  return { bucket, retryAfter: attempt.meta.changes === 1 ? 0 : end - now };
 }
 
 function cookie(value, seconds) {
@@ -83,11 +133,42 @@ async function ownerAction(request, env, url, action, external) {
     return json({ signedIn: false }, 200, external ? {} : { "Set-Cookie": cookie("", 0) });
   }
 
+  const changing = action === "password";
+  if (changing && !await signedIn(request, database, external)) return fail("unauthorized", 401);
+  if (changing && !idPattern.test(env.PRIVATE_OWNER_PASSWORD_PEPPER ?? "")) return fail("unavailable", 503);
   const data = await credentials(request);
-  const verified = typeof data?.password === "string" && await matchesSecret(data.password, env.PRIVATE_OWNER_DIGEST);
   const expectedEmail = env.PRIVATE_OWNER_EMAIL?.trim().toLowerCase();
-  if (!expectedEmail || typeof data?.email !== "string" || data.email.trim().toLowerCase() !== expectedEmail || !verified) {
+  if (typeof data?.password !== "string" || data.password.length > 256
+      || (!changing && (!expectedEmail || typeof data.email !== "string" || data.email.trim().toLowerCase() !== expectedEmail))) {
     return fail("invalid-credentials", 401);
+  }
+
+  const replacement = changing ? ownerPassword(data.newPassword) : null;
+  if (changing && !replacement) return fail("invalid-password", 400);
+  const { bucket, retryAfter } = await reserveAttempt(request, env);
+  if (retryAfter) return json({ error: "too-many-attempts" }, 429, { "Retry-After": String(retryAfter) });
+  const row = await database.prepare("SELECT verifier FROM owner_password WHERE slot = 1").first();
+  const verifier = row?.verifier ?? null;
+  if (!await matchesOwner(data.password, verifier, env)) return fail("invalid-credentials", 401);
+
+  if (changing) {
+    const current = verifier === null ? data.password.trim() : ownerPassword(data.password);
+    if (replacement === current) return fail("invalid-password", 400);
+    const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+    const digest = await passwordDigest(replacement, salt, env.PRIVATE_OWNER_PASSWORD_PEPPER);
+    const updatedVerifier = `v1:${salt}:${digest}`;
+    const [saved] = await database.batch([
+      database.prepare(`INSERT INTO owner_password (slot, verifier)
+        SELECT 1, ? WHERE (SELECT verifier FROM owner_password WHERE slot = 1) IS ?
+          AND EXISTS (SELECT 1 FROM owner_sessions WHERE token_hash = ? AND expires_at > ?)
+        ON CONFLICT(slot) DO UPDATE SET verifier = excluded.verifier`)
+        .bind(updatedVerifier, verifier, await sessionHash(token, external), secondsNow()),
+      database.prepare("DELETE FROM owner_sessions WHERE (SELECT verifier FROM owner_password WHERE slot = 1) = ?").bind(updatedVerifier),
+      database.prepare("DELETE FROM owner_login_attempts WHERE bucket = ? AND (SELECT verifier FROM owner_password WHERE slot = 1) = ?")
+        .bind(bucket, updatedVerifier),
+    ]);
+    if (saved.meta.changes !== 1) return fail("unauthorized", 401);
+    return json({ signedIn: false }, 200, external ? {} : { "Set-Cookie": cookie("", 0) });
   }
 
   const newToken = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
@@ -95,9 +176,14 @@ async function ownerAction(request, env, url, action, external) {
   const now = secondsNow();
   const changes = [database.prepare("DELETE FROM owner_sessions WHERE expires_at <= ?").bind(now)];
   if (token) changes.push(database.prepare("DELETE FROM owner_sessions WHERE token_hash = ?").bind(await sessionHash(token, external)));
-  changes.push(database.prepare("INSERT INTO owner_sessions (token_hash, expires_at) VALUES (?, ?)")
-    .bind(await sessionHash(newToken, external), now + (external ? browserSessionSeconds : sessionSeconds)));
-  await database.batch(changes);
+  // Do not issue a session if the verified password was changed while this request was running.
+  changes.push(database.prepare(`INSERT INTO owner_sessions (token_hash, expires_at)
+    SELECT ?, ? WHERE (SELECT verifier FROM owner_password WHERE slot = 1) IS ?`)
+    .bind(await sessionHash(newToken, external), now + (external ? browserSessionSeconds : sessionSeconds), verifier));
+  changes.push(database.prepare("DELETE FROM owner_login_attempts WHERE bucket = ? AND (SELECT verifier FROM owner_password WHERE slot = 1) IS ?")
+    .bind(bucket, verifier));
+  const results = await database.batch(changes);
+  if (results.at(-2).meta.changes !== 1) return fail("invalid-credentials", 401);
   if (external) return json({ signedIn: true, token: newToken });
   return json({ signedIn: true }, 200, { "Set-Cookie": cookie(newToken, sessionSeconds) });
 }
@@ -183,8 +269,8 @@ async function readPrivate(request, env, path, external) {
 }
 
 function preflight(request, path) {
-  const method = path === "login" || path === "logout" ? "POST" : "GET";
-  const isPrivateRoute = ["login", "logout", "session", "current"].includes(path) || resourcePattern.test(path);
+  const method = ownerActions.includes(path) ? "POST" : "GET";
+  const isPrivateRoute = method === "POST" || ["session", "current"].includes(path) || resourcePattern.test(path);
   const requested = (request.headers.get("Access-Control-Request-Headers") ?? "")
     .split(",").map(header => header.trim().toLowerCase()).filter(Boolean);
   if (!isPrivateRoute || request.headers.get("Access-Control-Request-Method") !== method
@@ -218,7 +304,7 @@ async function handlePrivate(request, env, url, path, external) {
     if (request.headers.has("Origin")) return fail("forbidden", 403);
     return publish(request, env, url, path.slice("publish/".length));
   }
-  if (path === "login" || path === "logout") return ownerAction(request, env, url, path, external);
+  if (ownerActions.includes(path)) return ownerAction(request, env, url, path, external);
   if (request.method !== "GET") return fail("method", 405);
   return readPrivate(request, env, path, external);
 }

@@ -5,7 +5,7 @@ export const firebaseBackup = !cloudflareMirror && new URLSearchParams(location.
 export const cloudflarePrivate = cloudflareAvailable && !firebaseBackup;
 export const firebaseFallbackUrl = "https://snowstone-white.github.io/ChatGPT-history/private.html?auth=firebase";
 export const loadPrivateAuth = () => cloudflarePrivate
-  ? import("./cloudflare-private.js?v=cloudflare-api") : import("./firebase-private.js?v=owner-status");
+  ? import("./cloudflare-private.js?v=owner-password") : import("./firebase-private.js?v=owner-status");
 
 export const privateSessionKey = "night-notes:private-session";
 const entry = document.querySelector("[data-private-entry]");

@@ -12,7 +12,7 @@ function setup(t) {
   const prepare = (sql, parameters = []) => ({
     bind: (...values) => prepare(sql, values),
     first: async () => database.prepare(sql).get(...parameters),
-    run: async () => ({ meta: { changes: database.prepare(sql).run(...parameters).changes } }),
+    run: () => ({ meta: { changes: database.prepare(sql).run(...parameters).changes } }),
   });
   const assets = new Map();
   const owner = randomBytes(32).toString("base64url");
@@ -21,9 +21,23 @@ function setup(t) {
   const env = {
     PRIVATE_OWNER_EMAIL: "owner@example.com",
     PRIVATE_OWNER_DIGEST: hash(owner),
+    PRIVATE_OWNER_PASSWORD_PEPPER: randomBytes(32).toString("hex"),
     PRIVATE_PUBLISH_DIGEST: hash(publisher),
     ASSETS: { fetch: () => new Response("Public page") },
-    PRIVATE_DB: { prepare, batch: async statements => Promise.all(statements.map(statement => statement.run())) },
+    PRIVATE_DB: {
+      prepare,
+      async batch(statements) {
+        database.exec("BEGIN");
+        try {
+          const results = statements.map(statement => statement.run());
+          database.exec("COMMIT");
+          return results;
+        } catch (error) {
+          database.exec("ROLLBACK");
+          throw error;
+        }
+      },
+    },
     PRIVATE_NOTES: {
       put: async (key, stream) => assets.set(key, await new Response(stream).arrayBuffer()),
       get: async key => assets.has(key) ? new Response(assets.get(key)).body : null,
@@ -111,6 +125,59 @@ test("GitHub Pages uses a dedicated revocable bearer session, with CORS restrict
   const expired = await request("current", "GET", undefined, authenticated);
   assert.equal(expired.status, 401);
   assert.equal(expired.headers.get("Access-Control-Allow-Origin"), web);
+});
+
+test("setting and changing the owner password require reauthentication and revoke every old session", async t => {
+  const { request, owner, publisher } = setup(t);
+  const web = { Origin: "https://snowstone-white.github.io" };
+  const email = "owner@example.com";
+  const newPassword = "香草月光 café / waterfall";
+  const login = (password, headers) => request("login", "POST", { email, password }, headers);
+  const change = (password, newPassword, headers) => request("password", "POST", { password, newPassword }, headers);
+  const preflight = await request("password", "OPTIONS", undefined, {
+    ...web, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "authorization, content-type",
+  });
+  assert.equal(preflight.status, 204);
+  assert.equal((await change(owner, newPassword, web)).status, 401);
+  const cookie = (await login(owner)).headers.get("Set-Cookie").split(";", 1)[0];
+  const { token } = await (await login(owner, web)).json();
+  const browser = { ...web, Authorization: `Bearer ${token}` };
+  assert.equal((await change(owner, newPassword, { ...browser, Origin: "https://other.example" })).status, 403);
+  assert.equal((await change(publisher, newPassword, browser)).status, 401);
+  assert.equal((await change(owner, "too short", browser)).status, 400);
+  assert.equal((await change(owner, owner, browser)).status, 400);
+  const changed = await change(owner, newPassword, browser);
+  assert.equal(changed.status, 200);
+  assert.deepEqual(await changed.json(), { signedIn: false });
+  assert.equal((await request("current", "GET", undefined, browser)).status, 401);
+  assert.equal((await request("current", "GET", undefined, { Cookie: cookie })).status, 401);
+  assert.equal((await login(owner, web)).status, 401);
+  assert.equal((await login(" " + newPassword, web)).status, 401);
+  assert.equal((await request("login", "POST", { email: "other@example.com", password: newPassword }, web)).status, 401);
+  const opened = await login(newPassword.normalize("NFD"), web);
+  assert.equal(opened.status, 200);
+  const next = { ...web, Authorization: `Bearer ${(await opened.json()).token}` };
+  assert.equal((await request("current", "GET", undefined, next)).status, 200);
+  const secondPassword = "apple forest ocean afternoon";
+  const thirdPassword = "forest ocean midnight afternoon";
+  const changes = await Promise.all([change(newPassword, secondPassword, next), change(newPassword, thirdPassword, next)]);
+  assert.deepEqual(changes.map(response => response.status).sort(), [200, 401]);
+  assert.equal((await login(newPassword, web)).status, 401);
+  assert.equal((await login(changes[0].ok ? secondPassword : thirdPassword, web)).status, 200);
+  assert.equal((await request("publish/current", "GET", undefined, { Authorization: `Bearer ${publisher}` })).status, 200);
+});
+
+test("too many login attempts from an address are rejected before further password checks", async t => {
+  const { request, owner } = setup(t);
+  const headers = { "CF-Connecting-IP": "192.0.2.1" };
+  const email = "owner@example.com";
+  for (let i = 0; i < 8; i++) {
+    assert.equal((await request("login", "POST", { email, password: "test incorrect password" }, headers)).status, 401);
+  }
+  const throttled = await request("login", "POST", { email, password: owner }, headers);
+  assert.equal(throttled.status, 429);
+  assert.ok(Number(throttled.headers.get("Retry-After")) > 0);
+  assert.equal((await request("login", "POST", { email, password: owner }, { "CF-Connecting-IP": "192.0.2.2" })).status, 200);
 });
 
 test("the Cloudflare site addresses lead to the canonical GitHub Pages website in API-only mode", async t => {

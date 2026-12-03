@@ -37,12 +37,14 @@ Firebase 推送配置尚未完成时，站点通过 Pages 版本检查同步。�
 
 ### Cloudflare 权限校验
 
-页面由 GitHub Pages 提供。站主在原站凭邮箱和独立的随机登录码登录。Cloudflare Pages Functions 仅允许配置的网站来源发起浏览器请求，每次读取都校验站主会话。D1 保存可撤销的会话，KV 保存渲染后的笔记和原文件。浏览器会话保存于当前标签页，有效期一小时。[Firebase 备用登录](https://snowstone-white.github.io/ChatGPT-history/private.html?auth=firebase)
+页面由 GitHub Pages 提供。站主首次用邮箱和 43 位初始登录码登录，然后展开「修改 Cloudflare 登录密码」，设置 15–128 个字符的新密码。保存后初始登录码失效，其他设备需用新密码登录。Cloudflare Pages Functions 每次读取都检查站主会话，并限制短时间内的重复登录尝试。D1 保存密码校验值和可撤销的会话，KV 保存渲染后的笔记和原文件。GitHub Pages 的浏览器会话保存于当前标签页，有效期一小时。[Firebase 备用登录](https://snowstone-white.github.io/ChatGPT-history/private.html?auth=firebase)
 
 1. 在 Cloudflare 建立 Pages 项目、名称为 `<项目名>-auth` 的 D1 数据库和用于保密笔记的 KV 命名空间。运行 `node tools/cloudflare-config.mjs` 生成仓库根目录的 Wrangler 配置，并用 `wrangler d1 execute PRIVATE_DB --remote --file cloudflare/schema.sql` 初始化 D1。
-2. 通过 Pages Secrets 设置 `PRIVATE_OWNER_EMAIL`、`PRIVATE_OWNER_DIGEST` 和 `PRIVATE_PUBLISH_DIGEST`。站主登录码和私库发布密钥分别用 `randomBytes(32).toString("base64url")` 生成。两个摘要是相应密钥原文的 SHA-256 十六进制值。站主保管登录码，私库的 Actions Secret 保管发布密钥。
+2. 通过 Pages Secrets 设置 `PRIVATE_OWNER_EMAIL`、`PRIVATE_OWNER_DIGEST`、`PRIVATE_OWNER_PASSWORD_PEPPER` 和 `PRIVATE_PUBLISH_DIGEST`。初始登录码和私库发布密钥分别用 `randomBytes(32).toString("base64url")` 生成，对应摘要是密钥原文的 SHA-256 十六进制值。密码校验密钥单独用 `randomBytes(32).toString("hex")` 生成。站主保管初始登录码，私库的 Actions Secret 保管发布密钥。
 3. 构建时设置 `NOTES_CLOUDFLARE_BUILD=api`，运行 `node tools/build-site.mjs`，用 Wrangler 发布 `dist-cloudflare`。旧 Cloudflare 页面地址会转至原 GitHub Pages。公开仓库配置下表的变量和部署密钥后，主分支提交会触发 API 的自动部署。
 4. 在私有仓库设置 `CLOUDFLARE_PRIVATE_URL` 和 `CLOUDFLARE_PRIVATE_PUBLISH_KEY` 并运行私库发布。在公开仓库设置 `NOTES_CLOUDFLARE_API_URL` 后发布 GitHub Pages，从原站验证登录、读取、下载及退出。
+
+已有部署启用改密前，先将 `cloudflare/schema.sql` 中的新增表和索引应用至 D1，并添加 `PRIVATE_OWNER_PASSWORD_PEPPER`。若忘记自设密码，可以先使用 Firebase 备用入口。要恢复 Cloudflare 初始登录码，在 D1 管理控制台清除 `owner_password` 中的校验值和 `owner_sessions` 中的会话，再用初始登录码登录并设置新密码。
 
 | 类型 | 名称 | 值 |
 | --- | --- | --- |
