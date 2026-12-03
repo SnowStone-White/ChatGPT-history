@@ -6,62 +6,94 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebaseio.com wss://*.firebasedatabase.app; base-uri 'none'; object-src 'none'; form-action 'none'">
-  <title>保密笔记 · 夜读笔记</title>
+  <title>私密笔记 · 夜读笔记</title>
   <link rel="stylesheet" href="./style.css?v=reading-polish">
   <link rel="stylesheet" href="./effects.css?v=reading-polish">
   <link rel="stylesheet" href="./assets/katex/katex.min.css">
   <link rel="stylesheet" href="./article.css?v=chapter-history">
-  <link rel="stylesheet" href="./private.css?v=owner-password">
-  <script type="module" src="./private.js?v=owner-password"></script>
+  <link rel="stylesheet" href="./private.css?v=private-library">
+  <script type="module" src="./private.js?v=private-library"></script>
   <script type="module" src="./effects.js?v=reading-polish"></script>
 </head>
 <body class="article-page private-page">
+  <a class="skip-link" href="#privateMain">跳到私密笔记</a>
   <div class="note-progress" data-reading-progress aria-hidden="true"></div>
   <div class="chapter-fade" aria-hidden="true"></div>
   <div class="chapter-landing" aria-hidden="true"></div>
-  <header class="site-header article-nav private-header">
-    <a class="brand" href="./" aria-label="夜读笔记首页"><span class="brand-mark" aria-hidden="true">✦</span><span>夜读笔记</span></a>
-    <nav class="site-nav" aria-label="主导航">
-      <a href="./">首页</a>
-      <a href="./archive.html?dir=">档案</a>
-    </nav>
-    <div class="header-tools">
-      <label class="theme-control"><span aria-hidden="true">◐</span>
-        <select id="themeSelect" aria-label="外观">
-          <option value="auto">自动</option><option value="light">浅色</option><option value="dark" selected>深色</option>
-        </select>
-      </label>
-      <div class="owner-tools">
-        <span class="owner-status" data-owner-status="checking" role="status">校验中</span>
-        <button class="owner-button owner-button--exit" id="privateLogout" type="button" data-owner-logout hidden>退出登录</button>
+  <header class="private-header-shell">
+    <div class="site-header article-nav private-header">
+      <a class="brand" href="./" aria-label="夜读笔记首页"><span class="brand-mark" aria-hidden="true">✦</span><span>夜读笔记</span></a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="./">首页</a>
+        <a href="./archive.html?dir=">公开档案</a>
+        <a href="./private.html" id="privateNav" aria-current="location">私密笔记</a>
+      </nav>
+      <div class="header-tools">
+        <label class="theme-control"><span aria-hidden="true">◐</span>
+          <select id="themeSelect" aria-label="外观">
+            <option value="auto">自动</option><option value="light">浅色</option><option value="dark" selected>深色</option>
+          </select>
+        </label>
+        <div class="owner-tools">
+          <span class="owner-status" data-owner-status="checking" role="status">校验中</span>
+          <button class="owner-button owner-button--exit" id="privateLogout" type="button" data-owner-logout hidden>退出登录</button>
+        </div>
       </div>
     </div>
   </header>
-  <main class="site-main note-reader">
-    <section class="private-panel" id="privateAccess" aria-labelledby="privateTitle">
-      <h1 id="privateTitle">站主登录</h1>
-      <p id="privateStatus" role="status">正在检查登录状态…</p>
-      <noscript><p>启用 JavaScript 后可在此验证身份。</p></noscript>
-      <form id="privateLogin" hidden>
-        <label>邮箱 <input name="email" type="email" autocomplete="username" required></label>
-        <label><span id="ownerCredentialLabel">密码</span> <input id="ownerCredential" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required></label>
-        <small id="ownerCredentialHint" hidden>首次设置密码时，请先用原来的 43 位登录码登录。</small>
-        <button class="owner-button" type="submit">登录</button>
-      </form>
-      <details id="ownerPasswordSettings" hidden>
-        <summary>修改 Cloudflare 登录密码</summary>
-        <form id="ownerPasswordForm">
-          <label>当前密码或原登录码 <input name="currentPassword" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required></label>
-          <label>新密码 <input name="newPassword" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" aria-describedby="ownerPasswordHint" required></label>
-          <label>确认新密码 <input name="confirmation" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" required></label>
-          <small id="ownerPasswordHint">请使用 15–128 个字符。保存后，所有设备需用新密码重新登录。</small>
-          <button class="owner-button" type="submit">保存新密码</button>
-          <p id="ownerPasswordStatus" role="status"></p>
+  <main class="site-main note-reader private-main" id="privateMain" data-private-view="access" tabindex="-1">
+    <section class="private-access" id="privateAccess">
+      <div class="private-cover" aria-hidden="true"></div>
+      <div class="private-intro">
+        <a class="private-back" id="privateBack" href="./private.html" hidden><span aria-hidden="true">←</span> 返回私密档案</a>
+        <div class="private-heading">
+          <span class="private-lock" aria-hidden="true"></span>
+          <h1 id="privateTitle">站主登录</h1>
+        </div>
+        <p id="privateStatus" class="private-status-message" role="status">正在检查登录状态…</p>
+        <noscript><p>启用 JavaScript 后可验证站主身份。</p></noscript>
+        <form class="private-form" id="privateLogin" hidden>
+          <label>邮箱 <input name="email" type="email" autocomplete="username" required></label>
+          <div class="private-credential">
+            <label id="ownerCredentialLabel" for="ownerCredential">密码</label>
+            <div class="private-password-field">
+              <input id="ownerCredential" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required>
+              <button type="button" id="privateReveal" aria-controls="ownerCredential" aria-label="显示密码">显示</button>
+            </div>
+            <small id="ownerCredentialHint" hidden>还未设置密码时，可用原来的 43 位登录码。</small>
+          </div>
+          <button class="owner-button" type="submit">登录 <span aria-hidden="true">→</span></button>
         </form>
-      </details>
-      <a class="private-fallback" id="privateFallback" hidden>Firebase 备用登录</a>
+      </div>
+      <div class="private-account">
+        <details id="ownerPasswordSettings" hidden>
+          <summary>修改 Cloudflare 登录密码</summary>
+          <form class="private-form private-password-form" id="ownerPasswordForm">
+            <label>当前密码或原登录码 <input name="currentPassword" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required></label>
+            <label>新密码 <input name="newPassword" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" aria-describedby="ownerPasswordHint" required></label>
+            <label>确认新密码 <input name="confirmation" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" required></label>
+            <small id="ownerPasswordHint">请使用 15–128 个字符。保存后，各设备需用新密码重新登录。</small>
+            <button class="owner-button" type="submit">保存新密码</button>
+            <p id="ownerPasswordStatus" class="private-status-message" role="status"></p>
+          </form>
+        </details>
+        <a class="private-fallback" id="privateFallback" hidden><span id="privateFallbackLabel">Firebase 备用登录</span> <span aria-hidden="true">→</span></a>
+      </div>
     </section>
-    <section id="privateContent" aria-label="保密笔记" hidden></section>
+    <section id="privateContent" aria-label="私密内容" hidden></section>
   </main>
+  <template id="privateIndexTemplate">
+    <div class="private-filter-bar">
+      <div class="private-search">
+        <input type="search" aria-label="搜索私密档案" placeholder="搜索笔记、附件或分类" autocomplete="off">
+      </div>
+      <div class="private-category">
+        <label for="privateCategory">分类</label>
+        <select id="privateCategory"><option value="">全部分类</option></select>
+      </div>
+    </div>
+    <p class="private-filter-count" role="status"></p>
+    <div class="private-groups"></div>
+  </template>
 </body>
 </html>

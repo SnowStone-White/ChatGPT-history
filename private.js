@@ -3,15 +3,18 @@ import { cloudflareAvailable, cloudflarePrivate, firebaseBackup, firebaseFallbac
 
 initializeTheme();
 
+const main = document.getElementById("privateMain");
 const title = document.getElementById("privateTitle");
 const status = document.getElementById("privateStatus");
 const form = document.getElementById("privateLogin");
 const credential = document.getElementById("ownerCredential");
+const reveal = document.getElementById("privateReveal");
+const back = document.getElementById("privateBack");
 const passwordSettings = document.getElementById("ownerPasswordSettings");
 const passwordForm = document.getElementById("ownerPasswordForm");
 const passwordStatus = document.getElementById("ownerPasswordStatus");
 const logout = document.getElementById("privateLogout");
-const header = document.querySelector(".private-header");
+const header = document.querySelector(".private-header-shell");
 const content = document.getElementById("privateContent");
 const params = new URLSearchParams(location.search);
 const format = { markdown: "Markdown", html: "HTML", attachment: "附件" };
@@ -35,7 +38,7 @@ if (cloudflareAvailable) {
   url.hash = location.hash;
   fallback.href = url.href;
   fallback.hidden = false;
-  if (!cloudflarePrivate) fallback.textContent = "返回 Cloudflare 登录";
+  if (!cloudflarePrivate) document.getElementById("privateFallbackLabel").textContent = "返回 Cloudflare 登录";
 }
 
 function privateHref(type, id) {
@@ -45,6 +48,28 @@ function privateHref(type, id) {
   return "./private.html" + (query.size ? "?" + query : "");
 }
 
+back.href = privateHref();
+document.getElementById("privateNav").href = back.href;
+
+function showView(view) {
+  main.dataset.privateView = view;
+  title.textContent = view === "access" ? "站主登录" : "私密档案";
+  back.hidden = view !== "detail";
+}
+
+function showMessage(message, tone = "neutral") {
+  status.textContent = message;
+  status.dataset.tone = tone;
+}
+
+function revealCredential(visible) {
+  credential.type = visible ? "text" : "password";
+  reveal.textContent = visible ? "隐藏" : "显示";
+  reveal.setAttribute("aria-label", visible ? "隐藏密码" : "显示密码");
+}
+
+reveal.addEventListener("click", () => revealCredential(credential.type === "password"));
+
 if (header && typeof ResizeObserver === "function") {
   new ResizeObserver(() => {
     document.documentElement.style.setProperty("--private-header-height", `${header.offsetHeight}px`);
@@ -53,6 +78,7 @@ if (header && typeof ResizeObserver === "function") {
 
 function clearContent() {
   generation++;
+  revealCredential(false);
   passwordSettings.hidden = true;
   passwordSettings.open = false;
   passwordForm.reset();
@@ -71,19 +97,88 @@ function node(tag, text, parent) {
 }
 
 function showIndex(index) {
-  content.className = "private-panel";
+  const entries = index?.entries ?? [];
+  if (!entries.length) {
+    showMessage("档案暂时为空。");
+    return;
+  }
+
+  const template = document.getElementById("privateIndexTemplate").content.cloneNode(true);
+  const search = template.querySelector('input[type="search"]');
+  const category = template.querySelector("select");
+  const library = template.querySelector(".private-groups");
+  const results = template.querySelector(".private-filter-count");
   const groups = new Map();
-  for (const entry of index?.entries ?? []) {
+  for (const entry of entries) {
     const folder = entry.folder || "未分类";
     if (!groups.has(folder)) {
-      node("h2", folder, content);
-      groups.set(folder, node("ul", "", content));
+      const section = node("section", "", library);
+      section.className = "private-group";
+      const heading = node("h2", folder, section);
+      heading.className = "private-group-title";
+      const count = node("span", "", heading);
+      count.className = "private-group-count";
+      const list = node("ul", "", section);
+      groups.set(folder, { section, list, count, rows: [] });
+      node("option", folder, category).value = folder;
     }
-    const row = node("li", "", groups.get(folder));
-    const link = node("a", entry.title, row);
+    const group = groups.get(folder);
+    const row = node("li", "", group.list);
+    const link = node("a", "", row);
+    link.className = "private-note-link";
     link.href = privateHref(entry.type === "attachment" ? "file" : "note", entry.id);
-    node("small", format[entry.type], row);
+    const type = format[entry.type] || "文件";
+    const badge = node("span", type, link);
+    badge.className = "private-note-type";
+    badge.dataset.type = entry.type;
+    node("span", entry.title, link).className = "private-note-title";
+    const arrow = node("span", "→", link);
+    arrow.className = "private-note-arrow";
+    arrow.setAttribute("aria-hidden", "true");
+    group.rows.push({ row, searchText: `${entry.title} ${folder} ${type}`.toLowerCase() });
   }
+
+  function filter() {
+    const query = search.value.trim().toLowerCase();
+    const terms = query ? query.split(/\s+/u) : [];
+    let matches = 0;
+    for (const [folder, group] of groups) {
+      const inCategory = !category.value || category.value === folder;
+      let count = 0;
+      for (const { row, searchText } of group.rows) {
+        row.hidden = !inCategory || !terms.every(term => searchText.includes(term));
+        if (!row.hidden) count++;
+      }
+      group.section.hidden = !count;
+      group.count.textContent = `${count} 项`;
+      matches += count;
+    }
+    results.textContent = matches ? (query || category.value ? `找到 ${matches} 项` : "") : "没有符合条件的条目。";
+    results.classList.toggle("private-empty", !matches);
+    library.hidden = !matches;
+  }
+
+  category.closest(".private-category").hidden = groups.size < 2;
+  search.addEventListener("input", filter);
+  category.addEventListener("change", filter);
+  filter();
+  const attachments = entries.filter(entry => entry.type === "attachment").length;
+  const summary = [`${entries.length - attachments} 篇笔记`, attachments && `${attachments} 个附件`, `${groups.size} 个分类`];
+  showMessage(summary.filter(Boolean).join(" · "));
+  content.className = "private-index";
+  content.append(template);
+  content.hidden = false;
+}
+
+function showAttachment(item) {
+  content.className = "private-file";
+  node("p", "私密附件", content).className = "private-file-type";
+  node("h1", item.name, content);
+  const link = node("a", "下载附件", content);
+  link.className = "owner-button";
+  link.download = item.name;
+  link.href = objectUrl(item);
+  content.hidden = false;
 }
 
 function objectUrl(entry, type = "application/octet-stream") {
@@ -94,9 +189,10 @@ function objectUrl(entry, type = "application/octet-stream") {
 }
 
 async function showNote(markup, loadItem, request) {
-  content.className = "";
+  content.className = "private-reading";
   const template = document.createElement("template");
   template.innerHTML = markup;
+  template.content.querySelector('.note-masthead > a[href="./private.html"]')?.remove();
   if (firebaseBackup) {
     for (const anchor of template.content.querySelectorAll('a[href="./private.html"], a[href^="./private.html?"]')) {
       const target = new URL(anchor.getAttribute("href"), location.href);
@@ -113,10 +209,13 @@ async function showNote(markup, loadItem, request) {
     if (mime) image.src = objectUrl(item, mime);
   }));
   if (generation !== request) return;
+  const metadata = template.content.querySelector(".note-metadata");
+  if (metadata) {
+    const link = node("a", "下载原文件", metadata);
+    link.className = "private-note-download";
+    link.href = privateHref("file", params.get("note"));
+  }
   content.append(template.content);
-  const link = node("a", "下载原文件", content.querySelector(".note-metadata"));
-  link.className = "note-source";
-  link.href = privateHref("file", params.get("note"));
   const chapter = location.hash;
   content.hidden = false;
   if (chapter) {
@@ -129,30 +228,32 @@ async function start() {
   const db = await loadPrivateAuth();
   if (!db.configured) {
     showOwnerStatus("unavailable");
-    status.textContent = "站主登录尚未配置。";
+    showMessage("站主登录尚未配置。", "warning");
     return;
   }
 
   let canRecheck = false;
   let passwordChanged = false;
   function showLogin() {
+    showView("access");
     form.hidden = false;
-    title.textContent = "站主登录";
     showOwnerStatus("signed-out");
-    status.textContent = passwordChanged ? "密码已更新，请用新密码重新登录。" : "私人归档，仅供站主本人查阅。";
+    if (passwordChanged) showMessage("密码已更新，请用新密码重新登录。", "success");
+    else showMessage("登录后查看私密笔记和附件。");
   }
   function showAccessError(error) {
     const denied = error instanceof db.PrivateAccessDenied;
+    showView("access");
     if (cloudflarePrivate && denied) {
       rememberSession(false);
       showLogin();
-      status.textContent = "登录已失效，请重新登录。";
+      showMessage("登录已失效，请重新登录。", "warning");
       return;
     }
     showOwnerStatus(denied ? "denied" : "unavailable", true);
-    status.textContent = denied
+    showMessage(denied
       ? "此账号没有保密笔记的访问权限。"
-      : "暂时无法验证访问权限，请检查网络后刷新。";
+      : "暂时无法验证访问权限，请检查网络后刷新。", "warning");
   }
 
   db.observeSignIn(async user => {
@@ -162,12 +263,11 @@ async function start() {
     const request = generation;
     form.hidden = Boolean(user);
     showOwnerStatus(user ? "checking" : "signed-out", Boolean(user));
-    title.textContent = "站主登录";
     if (!user) {
       showLogin();
       return;
     }
-    status.textContent = "正在检查访问权限…";
+    showMessage("正在检查访问权限…");
     let current;
     try {
       if (!cloudflarePrivate) await db.verifyOwnerAccess();
@@ -178,39 +278,35 @@ async function start() {
       return;
     }
     if (generation !== request) return;
-    title.textContent = "保密笔记";
+    const noteId = params.get("note");
+    const fileId = params.get("file");
+    const detail = Boolean(noteId || fileId) && Boolean(current?.id);
+    showView(detail ? "detail" : "library");
     canRecheck = true;
     showOwnerStatus("signed-in", true);
-    passwordSettings.hidden = !cloudflarePrivate;
+    passwordSettings.hidden = !cloudflarePrivate || detail;
     if (!current?.id) {
-      status.textContent = "已验证身份。保密档案暂时为空。";
+      showMessage("档案暂时为空。");
       return;
     }
 
-    const noteId = params.get("note");
-    const fileId = params.get("file");
+    showMessage(detail ? "正在读取私密内容…" : "正在读取私密档案…");
     const loadItem = (id) => db.readItem(current.id, id);
     try {
       const value = noteId ? await db.readNote(current.id, noteId)
         : fileId ? await loadItem(fileId) : await db.readIndex(current.id);
       if (generation !== request) return;
       if (!value) {
-        status.textContent = "未找到这份保密笔记。";
+        showMessage("未找到这份私密内容。", "warning");
         return;
       }
-      status.textContent = "";
+      showMessage("");
       if (noteId && typeof value === "string") {
         await showNote(value, loadItem, request);
       } else if (fileId && value.bytes) {
-        content.className = "private-panel";
-        const link = node("a", "下载 " + value.name, content);
-        link.download = value.name;
-        link.href = objectUrl(value);
-        content.hidden = false;
+        showAttachment(value);
       } else if (!noteId && !fileId) {
         showIndex(value);
-        if (!content.childElementCount) status.textContent = "已验证身份。保密档案暂时为空。";
-        content.hidden = !content.childElementCount;
       }
     } catch (error) {
       if (generation !== request) return;
@@ -219,15 +315,16 @@ async function start() {
         canRecheck = false;
         showAccessError(error);
       } else {
-        status.textContent = "保密内容暂时无法加载，请刷新后重试。";
+        showMessage("私密内容暂时无法加载，请刷新后重试。", "warning");
       }
     }
   }, () => {
     clearContent();
     canRecheck = false;
+    showView("access");
     form.hidden = false;
     showOwnerStatus("unavailable");
-    status.textContent = "暂时无法检查登录状态，请重试或使用备用入口。";
+    showMessage("暂时无法检查登录状态，请重试或使用备用入口。", "warning");
   });
 
   async function recheck() {
@@ -252,10 +349,11 @@ async function start() {
   form.addEventListener("submit", async event => {
     event.preventDefault();
     passwordChanged = false;
+    revealCredential(false);
     const button = form.querySelector("button");
     button.disabled = true;
     showOwnerStatus("checking");
-    status.textContent = "正在验证身份…";
+    showMessage("正在验证身份…");
     try {
       await db.signIn(form.elements.email.value.trim(), credential.value);
       form.reset();
@@ -268,7 +366,7 @@ async function start() {
         ? "请核对邮箱和 Cloudflare 密码。首次设置时请使用原登录码。" : "登录失败，请核对邮箱和密码。";
       const unavailableMessage = cloudflarePrivate
         ? "登录服务暂时无法连接，请重试或使用备用入口。" : "暂时无法连接 Firebase 登录服务，请检查网络后重试。";
-      status.textContent = limited ? "尝试次数过多，请在 10 分钟后重试。" : invalid ? invalidMessage : unavailableMessage;
+      showMessage(limited ? "尝试次数过多，请在 10 分钟后重试。" : invalid ? invalidMessage : unavailableMessage, "warning");
     } finally {
       button.disabled = false;
     }
@@ -329,7 +427,7 @@ async function start() {
     } catch {
       rememberSession(true);
       showOwnerStatus("signout-failed", true);
-      status.textContent = "退出未完成，请重试。";
+      showMessage("退出未完成，请重试。", "warning");
       logout.disabled = false;
     }
   });
@@ -339,5 +437,5 @@ window.addEventListener("pagehide", clearContent);
 window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
 start().catch(() => {
   showOwnerStatus("unavailable");
-  status.textContent = "登录服务暂时无法加载。";
+  showMessage("登录服务暂时无法加载。", "warning");
 });
